@@ -19,7 +19,7 @@ public static class DependencyInjection
         .AddSingleton<ISqlExecutor, SqlExecutor>()
         .AddSingleton<IQrTokenService, QrTokenService>()
         .AddSingleton<ITokenService, TokenService>()
-        .AddSingleton<IAdAuthenticator, LdapAuthenticator>()
+        .AddSingleton<IAdAuthenticator, AdsApiAuthenticator>()
         .AddSingleton<IMailSender, NewYear.Infrastructure.Mail.GraphMailSender>()
         .AddScoped<IEventRepository, EventRepository>()
         .AddScoped<IEmployeeRepository, EmployeeRepository>()

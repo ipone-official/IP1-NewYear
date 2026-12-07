@@ -1,4 +1,3 @@
-using System.DirectoryServices.Protocols;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
@@ -36,32 +35,6 @@ public sealed class TokenService(IConfiguration config) : ITokenService
             expires: DateTime.UtcNow.AddMinutes(jwt.GetValue("ExpireMinutes", 2880)),
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(token);
-    }
-}
-
-/// <summary>ตรวจรหัสผ่านโดย bind กับ AD (LDAP) แล้วอ่าน sAMAccountName กลับมา</summary>
-public sealed class LdapAuthenticator(IConfiguration config) : IAdAuthenticator
-{
-    public Task<string?> ValidateAsync(string username, string password, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password)) return Task.FromResult<string?>(null);
-        var s = config.GetSection("Ldap");
-        return Task.Run(() =>
-        {
-            try
-            {
-                using var conn = new LdapConnection(new LdapDirectoryIdentifier(s["Server"], s.GetValue("Port", 389)))
-                {
-                    AuthType = AuthType.Negotiate,
-                    Credential = new NetworkCredential(username, password, s["Domain"]),
-                    Timeout = TimeSpan.FromSeconds(10)
-                };
-                conn.SessionOptions.ProtocolVersion = 3;
-                conn.Bind();
-                return (string?)username.ToLowerInvariant();
-            }
-            catch (LdapException) { return null; }
-        }, ct);
     }
 }
 

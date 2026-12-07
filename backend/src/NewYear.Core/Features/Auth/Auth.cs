@@ -17,8 +17,11 @@ public sealed record LoginResult(string Token, AuthUser User);
 public interface IAdAuthenticator
 {
     /// <summary>ตรวจรหัสผ่านกับ AD คืนค่า sAMAccountName ที่ถูกต้อง หรือ null ถ้าผิด</summary>
-    Task<string?> ValidateAsync(string username, string password, CancellationToken ct);
+    Task<AdIdentity?> ValidateAsync(string username, string password, CancellationToken ct);
 }
+
+/// <summary>ผู้ใช้ AD ที่ผ่านการตรวจรหัสแล้ว (EmpCode จาก AD ถ้ามี ใช้หาพนักงานเมื่อหาด้วยชื่อบัญชีไม่เจอ)</summary>
+public sealed record AdIdentity(string Sam, string? EmpCode);
 
 public interface ITokenService
 {
@@ -39,8 +42,10 @@ public sealed class AuthService(IAdAuthenticator ad, IEmployeeRepository employe
         if (username.Contains('\\')) username = username[(username.IndexOf('\\') + 1)..];
         if (username.Contains('@')) username = username[..username.IndexOf('@')];
 
-        var sam = await ad.ValidateAsync(username, r.Password, ct) ?? throw new AppException("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", 401);
-        var u = await employees.LoginAsync(sam, null, ct) ?? throw new AppException("ไม่พบข้อมูลพนักงานของบัญชีนี้ในระบบงานปีใหม่", 403);
+        var id = await ad.ValidateAsync(username, r.Password, ct) ?? throw new AppException("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", 401);
+        var u = await employees.LoginAsync(id.Sam, null, ct)
+            ?? (id.EmpCode is null ? null : await employees.LoginAsync(null, id.EmpCode, ct))
+            ?? throw new AppException("ไม่พบข้อมูลพนักงานของบัญชีนี้ในระบบงานปีใหม่", 403);
         return Issue(u);
     }
 
