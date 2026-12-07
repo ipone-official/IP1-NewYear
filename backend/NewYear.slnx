@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NewYear.Api/NewYear.Api.csproj" />
+    <Project Path="src/NewYear.Core/NewYear.Core.csproj" />
+    <Project Path="src/NewYear.Infrastructure/NewYear.Infrastructure.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,66 @@
+/* SweetAlert2 ให้เข้ากับธีม: กระจกขาว มุมมน ปุ่มแคปซูล ฟอนต์ Sarabun */
+.ny-swal.swal2-container { z-index: 4000; padding: 16px; }
+.ny-swal.swal2-container.swal2-backdrop-show { background: rgba(26, 53, 99, .32); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+.ny-swal-popup.swal2-popup {
+  width: min(420px, 100%);
+  padding: 28px 24px 22px;
+  border-radius: 28px;
+  font-family: var(--ny-font);
+  color: var(--ny-ink);
+  background: rgba(255, 255, 255, .9);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid rgba(30, 90, 170, .08);
+  box-shadow: inset 0 1px 0 #fff, 0 30px 70px -30px rgba(20, 50, 110, .55);
+}
+.ny-swal-in { animation: ny-swal-in .42s var(--ease-spring, cubic-bezier(.34, 1.4, .5, 1)); }
+@keyframes ny-swal-in { from { transform: scale(.9) translateY(12px); opacity: 0; } }
+
+/* ไอคอน: วงกลมพื้นอ่อน ไม่มีเส้นขอบหนา */
+.ny-swal-icon.swal2-icon { width: 64px; height: 64px; margin: 0 auto 14px; border-width: 0 !important; }
+.ny-swal-icon.swal2-icon .swal2-icon-content { font-size: 34px; font-weight: 700; }
+.ny-swal-icon.swal2-question { background: #e6f1ff; color: var(--ny-primary); }
+.ny-swal-icon.swal2-warning { background: #fff4d6; color: var(--ny-sun-dark); }
+.ny-swal-icon.swal2-info { background: #e6f1ff; color: var(--ny-primary); }
+.ny-swal-icon.swal2-error { background: #fdecec; }
+.ny-swal-icon.swal2-error [class^='swal2-x-mark-line'] { background: #dc2626; height: 4px; width: 30px; top: 30px; }
+.ny-swal-icon.swal2-error [class$='left'] { left: 17px; }
+.ny-swal-icon.swal2-error [class$='right'] { right: 17px; }
+.ny-swal-icon.swal2-success { background: #e7f8ee; border-color: transparent !important; }
+.ny-swal-icon.swal2-success [class^='swal2-success-line'] { background: #16a34a; }
+.ny-swal-icon.swal2-success .swal2-success-ring { border-color: transparent; }
+.ny-swal-icon.swal2-success [class^='swal2-success-circular-line'], .ny-swal-icon.swal2-success .swal2-success-fix { background: transparent !important; }
+
+.ny-swal-title.swal2-title { padding: 0 8px; font-family: var(--ny-font-head); font-size: 21px; font-weight: 700; line-height: 1.4; color: var(--ny-ink); }
+.ny-swal-text.swal2-html-container { margin: 8px 8px 0; font-size: 15px; line-height: 1.6; color: var(--ny-muted); }
+.ny-swal-text p { margin: 0; }
+.ny-swal-detail { margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: #f3f8ff; border: 1px solid #e0ebf8;
+  color: var(--ny-ink); font-weight: 600; font-size: 14.5px; }
+
+/* ช่องกรอก: แบบเดียวกับ text-field ของระบบ */
+.ny-swal-label.swal2-input-label { margin: 16px 8px 0; justify-content: flex-start; font-size: 13px; font-weight: 600; color: var(--ny-muted); }
+.ny-swal-input.swal2-input { width: auto; height: 48px; margin: 8px 8px 0; padding: 0 16px; border-radius: 14px; border: 0;
+  font-family: var(--ny-font); font-size: 15.5px; color: var(--ny-ink); background: #f8fbff;
+  box-shadow: inset 0 0 0 1px #dbe6f4, inset 0 1px 2px rgba(30, 90, 170, .06); transition: box-shadow .15s, background .15s; }
+.ny-swal-input.swal2-input:hover { box-shadow: inset 0 0 0 1px #b9d6fa; background: #fff; }
+.ny-swal-input.swal2-input:focus { background: #fff; box-shadow: inset 0 0 0 2px var(--ny-primary), 0 0 0 4px rgba(30, 123, 230, .14); }
+.ny-swal-valid.swal2-validation-message { margin: 10px 8px 0; padding: 8px 12px; border-radius: 12px; background: #fdecec; color: #b91c1c; font-size: 13.5px; }
+.ny-swal-valid.swal2-validation-message::before { background: #dc2626; width: 1.3em; min-width: 1.3em; height: 1.3em; font-size: .85em; }
+
+/* ปุ่ม: แคปซูล เต็มความกว้าง */
+.ny-swal-actions.swal2-actions { width: 100%; margin: 22px 0 0; padding: 0 8px; gap: 10px; flex-wrap: nowrap; }
+.ny-swal-btn { flex: 1; height: 46px; margin: 0; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer;
+  font-family: var(--ny-font); font-size: 15.5px; font-weight: 700; transition: transform .25s var(--ease-spring, ease), box-shadow .2s, background .2s; }
+.ny-swal-btn:active { transform: scale(.96); }
+.ny-swal-btn:focus-visible { outline: 3px solid rgba(30, 123, 230, .35); outline-offset: 2px; }
+.ny-swal-btn.ok { color: #fff; background: linear-gradient(145deg, #3b97f2, var(--ny-primary)); box-shadow: 0 10px 22px -10px rgba(30, 123, 230, .9); }
+.ny-swal-btn.ok:hover { box-shadow: 0 12px 26px -10px rgba(30, 123, 230, 1); }
+.ny-swal-btn.ok.danger { background: linear-gradient(145deg, #f87171, #dc2626); box-shadow: 0 10px 22px -10px rgba(220, 38, 38, .85); }
+.ny-swal-btn.cancel { color: var(--ny-ink); background: rgba(30, 90, 170, .08); }
+.ny-swal-btn.cancel:hover { background: rgba(30, 90, 170, .13); }
+.swal2-actions .swal2-loader { border-color: var(--ny-primary) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-swal-in { animation-duration: .01s; }
+}

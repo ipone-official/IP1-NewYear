@@ -1,0 +1,31 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:local": "vite build --mode localhost",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@mdi/font": "^7.4.47",
+    "@microsoft/signalr": "^11.0.0",
+    "axios": "^1.22.0",
+    "html5-qrcode": "^2.3.9",
+    "pinia": "^4.1.0",
+    "qrcode": "^1.5.4",
+    "read-excel-file": "^5.8.8",
+    "sweetalert2": "^11.26.26",
+    "vue": "^3.5.12",
+    "vue-router": "^4.6.5",
+    "vuetify": "^3.13.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.1.4",
+    "vite": "^5.4.10",
+    "vite-plugin-pwa": "^0.21.2",
+    "vite-plugin-vuetify": "^2.1.3"
+  }
+}

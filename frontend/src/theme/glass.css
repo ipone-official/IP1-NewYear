@@ -1,0 +1,151 @@
+/* =========================================================
+   กระจกใส (iOS style) + การเคลื่อนไหว
+   โหลดหลัง global.css จึงทับค่าเดิมได้
+   ========================================================= */
+:root {
+  --glass: rgba(255, 255, 255, .82);
+  --glass-strong: rgba(255, 255, 255, .78);
+  --glass-soft: rgba(255, 255, 255, .38);
+  --glass-edge: rgba(30, 90, 170, .08);
+  --glass-blur: blur(22px) saturate(180%);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    0 1px 2px rgba(30, 90, 170, .04),
+    0 16px 36px -28px rgba(30, 90, 170, .3);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .5, 1);
+}
+
+.ny-glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ---------- พื้นหลัง: เกือบขาว มีแสงฟ้าจาง ๆ ด้านบนจุดเดียว ไม่แย่งสายตา ---------- */
+.v-application { isolation: isolate; background: #f6f9fd !important; }
+.ny-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: radial-gradient(1000px 420px at 60% -180px, rgba(124, 198, 255, .22), transparent 70%); }
+.ny-backdrop i { display: none; }
+
+/* ---------- การ์ด ---------- */
+.v-card.v-card--variant-elevated:not([class*="bg-"]),
+.v-card.v-card--variant-flat:not([class*="bg-"]):not(.ny-hero) {
+  background: var(--glass) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+/* การ์ดในหน้าต่าง/เมนู ทึบขึ้นเพื่อให้อ่านง่าย */
+.v-dialog > .v-overlay__content > .v-card {
+  background: rgba(255, 255, 255, .82) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 28px !important;
+}
+.v-overlay__scrim { background: #1a3563 !important; }
+.v-dialog.v-overlay--active > .v-overlay__content { animation: ny-pop .42s var(--ease-spring); }
+@keyframes ny-pop { from { transform: scale(.92) translateY(10px); opacity: 0; } }
+
+/* เมนู dropdown */
+.ny-menu > .v-list, .v-menu > .v-overlay__content > .v-list {
+  background: rgba(255, 255, 255, .8) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 50px -20px rgba(20, 50, 110, .4) !important;
+}
+.v-menu.v-overlay--active > .v-overlay__content { animation: ny-drop .24s var(--ease-out); transform-origin: top center; }
+@keyframes ny-drop { from { transform: scale(.96) translateY(-6px); opacity: 0; } }
+
+/* ---------- ช่องกรอก: กระจกฝ้า ---------- */
+.v-field--variant-filled {
+  --ny-field-border: #dbe6f4;
+  background: #f8fbff !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px var(--ny-field-border), inset 0 1px 2px rgba(30, 90, 170, .06), 0 1px 0 rgba(255, 255, 255, .6);
+}
+.v-field--variant-filled:hover { --ny-field-border: #b9d6fa; background: #fff !important; }
+.v-field--variant-filled.v-field--focused { background: rgba(255, 255, 255, .95) !important; }
+.v-dialog .v-field--variant-filled { background: rgba(240, 247, 255, .9) !important; --ny-field-border: #d5e5fa; }
+
+/* ---------- ตาราง: โปร่ง ---------- */
+.v-table > .v-table__wrapper > table > thead > tr > th {
+  background: #eef4fc !important;
+  border-bottom: 1px solid rgba(30, 123, 230, .18) !important;
+}
+.v-table > .v-table__wrapper > table > tbody > tr:nth-child(even) > td { background: rgba(240, 246, 253, .5); }
+.v-table > .v-table__wrapper > table > tbody > tr > td { border-bottom: 1px solid rgba(30, 90, 170, .07) !important; }
+.v-table.v-table--hover > .v-table__wrapper > table > tbody > tr:hover > td { background: rgba(255, 255, 255, .65); }
+.v-data-table-footer { border-top-color: rgba(30, 90, 170, .08); }
+
+/* โหลดครั้งแรก: แถวโครงสีเทาแทนข้อความ "กำลังโหลด" */
+.v-data-table-rows-loading > td {
+  height: 290px !important; padding: 10px 16px !important; color: transparent !important; font-size: 0 !important;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .75) 50%, rgba(255, 255, 255, 0) 100%) -60% 0 / 50% 100% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 18px, #e9f0fa 18px 32px, transparent 32px 48px) !important;
+  animation: ny-rows 1.3s ease-in-out infinite;
+}
+@keyframes ny-rows { to { background-position: 160% 0, 0 0; } }
+/* โหลดซ้ำ (เปลี่ยนหน้า/กรอง): แถวเดิมจางลงเล็กน้อย ไม่กระพริบหาย */
+.v-data-table > .v-table__wrapper > table > tbody { transition: opacity .2s ease; }
+.v-data-table.v-data-table--loading > .v-table__wrapper > table > tbody:not(:has(.v-data-table-rows-loading)) { opacity: .55; }
+
+/* หัวตารางค้างไว้ใต้แถบบนตอนเลื่อนลง (จอกว้าง ตารางไม่ต้องเลื่อนแนวนอน) */
+@media (min-width: 1280px) {
+  /* hidden/auto ทำให้ sticky ไม่ทำงาน จึงใช้ clip (ยังตัดมุมโค้งเหมือนเดิม แต่ไม่เป็นกล่องเลื่อน) */
+  .v-main .v-data-table > .v-table__wrapper { overflow: clip visible; }
+  .v-main .v-data-table.v-table, .v-main .v-card:has(.v-data-table) { overflow: clip; }
+  .v-main .v-data-table > .v-table__wrapper > table > thead > tr > th { position: sticky; top: 72px; z-index: 2; }
+}
+
+/* ---------- ปุ่ม: เด้งเบา ๆ ---------- */
+.v-btn { transition: transform .25s var(--ease-spring), box-shadow .2s, background-color .2s !important; }
+.v-btn:not(.v-btn--disabled):active { transform: scale(.96); }
+.v-btn--variant-tonal { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+/* segmented control แบบ iOS (v-btn-toggle) */
+.v-btn-toggle.v-btn-group {
+  border: none !important; background: rgba(30, 90, 170, .08) !important; padding: 3px; gap: 2px;
+  border-radius: 14px !important; height: auto !important;
+}
+.v-btn-toggle.v-btn-group .v-btn {
+  border: none !important; border-radius: 11px !important; height: 34px !important; min-width: 0;
+  color: var(--ny-ink) !important; background: transparent !important;
+}
+.v-btn-toggle.v-btn-group .v-btn.v-btn--active {
+  background: #fff !important; color: var(--ny-primary) !important;
+  box-shadow: 0 3px 8px -2px rgba(30, 90, 170, .25), 0 0 0 .5px rgba(30, 90, 170, .08);
+}
+.v-btn-toggle.v-btn-group .v-btn .v-btn__overlay { opacity: 0 !important; }
+.v-btn-toggle.v-btn-group.v-btn-group--density-compact .v-btn { height: 28px !important; }
+
+/* chip กระจก */
+.v-chip--variant-tonal { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+/* ---------- เปลี่ยนหน้า ---------- */
+.page-enter-active { transition: opacity .32s var(--ease-out), transform .42s var(--ease-spring), filter .32s var(--ease-out); }
+.page-leave-active { transition: opacity .14s ease, filter .14s ease; }
+.page-enter-from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(6px); }
+.page-leave-to { opacity: 0; filter: blur(4px); }
+
+/* การ์ดค่อย ๆ ขึ้นทีละใบตอนเปิดหน้า (ครั้งเดียว) */
+.ny-stagger > * { animation: ny-rise .55s var(--ease-spring) both; }
+.ny-stagger > *:nth-child(2) { animation-delay: .06s; }
+.ny-stagger > *:nth-child(3) { animation-delay: .12s; }
+.ny-stagger > *:nth-child(4) { animation-delay: .18s; }
+@keyframes ny-rise { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-backdrop i, .ny-stagger > *, .v-dialog.v-overlay--active > .v-overlay__content, .v-menu.v-overlay--active > .v-overlay__content { animation: none !important; }
+  .page-enter-active, .page-leave-active { transition: opacity .15s !important; }
+  .page-enter-from { transform: none; filter: none; }
+}

@@ -1,0 +1,24 @@
+**/bin/
+**/obj/
+**/node_modules/
+backend/src/NewYear.Api/wwwroot/
+backend/src/NewYear.Api/logs/
+backend/publish/
+# มีรหัสผ่านฐานข้อมูล
+backend/src/NewYear.Api/appsettings.Development.json
+backend/src/NewYear.Api/appsettings.Production.json
+
+# ไฟล์ build สำหรับ deploy
+backend/*.zip
+frontend/dev-dist/
+
+# ฟอนต์ต้นฉบับที่เก็บไว้ (ที่ระบบใช้จริงอยู่ใน frontend/public/fonts)
+/fonts/
+
+# IDE / เครื่องตัวเอง
+.vs/
+.vscode/
+.idea/
+*.user
+frontend/.env.local
+frontend/.env.*.local
