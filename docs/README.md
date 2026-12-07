@@ -19,12 +19,12 @@ cd frontend; npm install; npm run dev                    # http://localhost:5173
 
 ## Deploy (IIS)
 1. `database\deploy.ps1 -ConnectionString "..."` (ครั้งแรกสร้าง DB ก่อน: `CREATE DATABASE IP1_NEWYEAR`) รันซ้ำได้ทุกครั้งที่อัปเดต
-2. `cd frontend; npm run build` (ได้ไฟล์ใน `frontend/dist` ให้คัดลอกไปไว้ในโฟลเดอร์ `wwwroot` ของ API บน IIS) build สำหรับโฟลเดอร์ `/ApiNewYear/` ตาม `frontend/.env.production` (`VITE_BASE`) ถ้าย้ายที่ติดตั้งต้องแก้ค่านี้แล้ว build ใหม่ · ทดสอบกับ API เครื่องตัวเอง (http://localhost:5000) ใช้ `npm run build:local`
+2. `cd frontend; npm run build` (ได้ไฟล์ใน `frontend/dist` คัดลอกทั้งหมดไปที่แอป IIS `/Web-HappyNewYear` ซึ่งมี `web.config` สำหรับ URL Rewrite มาให้แล้ว ต้องติดตั้ง IIS URL Rewrite module) หน้าเว็บอยู่ `/Web-HappyNewYear/` (`VITE_BASE`) และเรียก API ที่ `/ApiNewYear` (`VITE_API_URL`) ตาม `frontend/.env.production` ถ้าย้ายที่ติดตั้งต้องแก้ค่านี้แล้ว build ใหม่ · ทดสอบกับ API เครื่องตัวเอง (http://localhost:5000) ใช้ `npm run build:local`
 3. `cd backend; dotnet publish src/NewYear.Api -c Release -o publish` แล้วเอา `publish` ขึ้น IIS (ต้องมี .NET 8 Hosting Bundle)
 4. ใส่ค่าจริงใน `appsettings.Production.json` บนเครื่อง server (ไฟล์นี้ไม่อยู่ใน git):
    - `ConnectionStrings:Default` (แนะนำ login เฉพาะแอป ไม่ใช้ sa)
    - `Jwt:Key`, `Qr:Secret` สุ่มยาว 64 ตัวขึ้นไป (ห้ามใช้ค่าเดียวกับเครื่อง dev) ถ้าเปลี่ยน `Qr:Secret` ภายหลัง ลิงก์/QR ที่ส่งไปแล้วจะใช้ไม่ได้
-   - `App:PublicUrl` = URL จริง รวมโฟลเดอร์ เช่น `https://portal.ip-one.com/ApiNewYear` (ใช้สร้างลิงก์ในอีเมล)
+   - `App:PublicUrl` = URL จริง รวมโฟลเดอร์ เช่น `https://portal.ip-one.com/Web-HappyNewYear` (ที่อยู่หน้าเว็บ ใช้สร้างลิงก์ในอีเมลและ QR หน้างาน)
    - `App:DevLogin` = `false`
    - `Graph:TenantId`, `Graph:ClientId`, `Graph:ClientSecret` (แอปใน Entra ID ที่มีสิทธิ์ Application `Mail.Send`)
    - `Graph:From` = กล่องเมลผู้ส่งที่มีอยู่จริง (แนะนำกล่อง no-reply) · `Graph:PerMinute` ค่าเริ่มต้น 28 (โควตา Exchange Online ~30/นาที)

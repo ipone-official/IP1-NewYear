@@ -54,9 +54,10 @@ public sealed class EventController(EventService service, DrawService draws, Che
         // ใช้ที่อยู่เว็บที่จอเปิดอยู่จริง (Referer) ไม่งั้นใช้ค่า App:PublicUrl
         var configured = config["App:PublicUrl"]!;
         if (config.GetValue("App:UseFixedPublicUrl", false)) return configured;
-        // PathBase = โฟลเดอร์ที่ติดตั้งบน IIS เช่น /ApiNewYear
+        // เปลี่ยนแค่โดเมน (เช่นเปิดจอด้วย IP) ส่วนโฟลเดอร์หน้าเว็บใช้ตาม App:PublicUrl เช่น /Web-HappyNewYear
+        var path = new Uri(configured).AbsolutePath.TrimEnd('/');
         return Uri.TryCreate(Request.Headers.Referer.ToString(), UriKind.Absolute, out var r)
-            ? r.GetLeftPart(UriPartial.Authority) + Request.PathBase
+            ? r.GetLeftPart(UriPartial.Authority) + path
             : configured;
     }
 }

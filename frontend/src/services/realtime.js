@@ -1,4 +1,5 @@
 import * as signalR from '@microsoft/signalr'
+import { apiBase } from './http'
 
 // การเชื่อมต่อ SignalR ตัวเดียวทั้งแอป แล้วเข้ากลุ่มตามงาน
 let conn = null
@@ -8,7 +9,7 @@ const handlers = new Set()
 
 function build() {
   conn = new signalR.HubConnectionBuilder()
-    .withUrl(`${import.meta.env.BASE_URL}hubs/event`, { accessTokenFactory: () => localStorage.getItem('ny_token') || '' })
+    .withUrl(`${apiBase}/hubs/event`, { accessTokenFactory: () => localStorage.getItem('ny_token') || '' })
     .withAutomaticReconnect([0, 1000, 3000, 5000, 10000, 15000, 30000])
     .configureLogging(signalR.LogLevel.Warning)
     .build()
