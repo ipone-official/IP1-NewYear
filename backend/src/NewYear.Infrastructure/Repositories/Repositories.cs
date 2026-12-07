@@ -98,6 +98,12 @@ public sealed class DrawRepository(ISqlExecutor db) : IDrawRepository
     public Task<IReadOnlyList<DrawDto>> DrawAsync(DrawRequest b, string user, CancellationToken ct) =>
         db.QueryAsync<DrawDto>("dbo.sp_create_Draw", new { b.EventId, b.PrizeId, b.Count, CreatedBy = user }, ct);
 
+    public Task<IReadOnlyList<DrawManualCheckDto>> ManualCheckAsync(int eventId, int prizeId, string empCodes, CancellationToken ct) =>
+        db.QueryAsync<DrawManualCheckDto>("dbo.sp_get_DrawManualCheck", new { EventId = eventId, PrizeId = prizeId, EmpCodes = empCodes }, ct);
+
+    public Task<IReadOnlyList<DrawDto>> ManualSaveAsync(int eventId, int prizeId, string empCodes, bool force, string user, CancellationToken ct) =>
+        db.QueryAsync<DrawDto>("dbo.sp_create_DrawManual", new { EventId = eventId, PrizeId = prizeId, EmpCodes = empCodes, Force = force, CreatedBy = user }, ct);
+
     public Task<IReadOnlyList<DrawDto>> ListAsync(DrawQuery q, CancellationToken ct) =>
         db.QueryAsync<DrawDto>("dbo.sp_get_Draw",
             new { q.EventId, q.DrawId, q.PrizeType, q.PrizeId, q.Status, q.Keyword, q.BatchNo, q.ExcludeGift, q.Page, q.PageSize }, ct);

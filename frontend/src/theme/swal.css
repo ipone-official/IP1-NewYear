@@ -35,7 +35,7 @@
 .ny-swal-title.swal2-title { padding: 0 8px; font-family: var(--ny-font-head); font-size: 21px; font-weight: 700; line-height: 1.4; color: var(--ny-ink); }
 .ny-swal-text.swal2-html-container { margin: 8px 8px 0; font-size: 15px; line-height: 1.6; color: var(--ny-muted); }
 .ny-swal-text p { margin: 0; }
-.ny-swal-detail { margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: #f3f8ff; border: 1px solid #e0ebf8;
+.ny-swal-detail { white-space: pre-line; max-height: 40vh; overflow: auto; margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: #f3f8ff; border: 1px solid #e0ebf8;
   color: var(--ny-ink); font-weight: 600; font-size: 14.5px; }
 
 /* ช่องกรอก: แบบเดียวกับ text-field ของระบบ */

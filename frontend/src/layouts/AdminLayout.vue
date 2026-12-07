@@ -88,6 +88,7 @@ const menu = [
   ] },
   { title: 'รางวัล', items: [
     { to: '/admin/draw', icon: 'mdi-dice-multiple-outline', title: 'สุ่มรางวัล', admin: true },
+    { to: '/admin/draw-manual', icon: 'mdi-clipboard-check-outline', title: 'บันทึกผลจับนอกระบบ', admin: true },
     { to: '/admin/prizes', icon: 'mdi-trophy-outline', title: 'ตั้งค่ารางวัล', admin: true }
   ] },
   { title: 'รายชื่อ', items: [

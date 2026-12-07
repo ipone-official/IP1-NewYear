@@ -54,6 +54,24 @@ public sealed record DrawQuery(int? EventId, string? PrizeType, int? PrizeId, st
 }
 
 public sealed record DrawRequest(int EventId, int PrizeId, [Range(1, 500)] int Count);
+/// <summary>บันทึกผู้ได้รางวัลจากการจับฉลากนอกระบบ: Codes = รหัสพนักงานหรือ QR ประจำตัว</summary>
+public sealed record DrawManualRequest(int PrizeId, [Required, MinLength(1), MaxLength(500)] List<string> Codes, bool Force = false);
+
+public sealed class DrawManualCheckDto
+{
+    public int Seq { get; set; }
+    public string Code { get; set; } = "";
+    public string? EmpCode { get; set; }
+    public string? FullName { get; set; }
+    public string? Department { get; set; }
+    public string? Site { get; set; }
+    public bool? IsActive { get; set; }
+    public bool CheckedIn { get; set; }
+    /// <summary>OK / NOT_FOUND / DUPLICATE / ALREADY_WON (บันทึกไม่ได้) / INACTIVE / NOT_CHECKED_IN / OTHER_SITE / VOIDED (ต้องยืนยัน)</summary>
+    public string Issue { get; set; } = "";
+    public bool IsBlocking { get; set; }
+}
+
 public sealed record VoidRequest([Required, MaxLength(500)] string Reason);
 public sealed record CodeRequest([Required] string Code);
 
@@ -101,6 +119,8 @@ public interface IDrawRepository
     Task<IReadOnlyList<PoolName>> PoolAsync(int eventId, CancellationToken ct);
     Task<IReadOnlyList<MyDrawDto>> MyAsync(string empCode, CancellationToken ct);
     Task<BackfillResult> GiftBackfillAsync(int eventId, string user, CancellationToken ct);
+    Task<IReadOnlyList<DrawManualCheckDto>> ManualCheckAsync(int eventId, int prizeId, string empCodes, CancellationToken ct);
+    Task<IReadOnlyList<DrawDto>> ManualSaveAsync(int eventId, int prizeId, string empCodes, bool force, string user, CancellationToken ct);
 }
 
 public sealed class DrawService(IDrawRepository repo, IQrTokenService qr, IRealtime realtime)
@@ -131,15 +151,40 @@ public sealed class DrawService(IDrawRepository repo, IQrTokenService qr, IRealt
     public async Task<IReadOnlyList<DrawDto>> DrawAsync(DrawRequest b, string user, CancellationToken ct)
     {
         var winners = await repo.DrawAsync(b, user, ct);
-        await realtime.SendAsync(b.EventId, "draw", new
+        await AnnounceAsync(b.EventId, winners);
+        return winners;
+    }
+
+    /// <summary>ตรวจรายชื่อก่อนบันทึกผู้ได้รางวัลจากการจับนอกระบบ</summary>
+    public Task<IReadOnlyList<DrawManualCheckDto>> ManualCheckAsync(int eventId, DrawManualRequest b, CancellationToken ct) =>
+        repo.ManualCheckAsync(eventId, b.PrizeId, Codes(b.Codes), ct);
+
+    /// <summary>บันทึกผู้ได้รางวัลจากการจับนอกระบบ แล้วประกาศขึ้นจอ/มือถือเหมือนกดสุ่ม</summary>
+    public async Task<IReadOnlyList<DrawDto>> ManualSaveAsync(int eventId, DrawManualRequest b, string user, CancellationToken ct)
+    {
+        var winners = await repo.ManualSaveAsync(eventId, b.PrizeId, Codes(b.Codes), b.Force, user, ct);
+        await AnnounceAsync(eventId, winners);
+        return winners;
+    }
+
+    // แปลง QR ประจำตัวเป็นรหัสพนักงาน ตัดช่องว่าง (รหัสที่ไม่รู้จักส่งต่อให้ฐานข้อมูลแจ้งว่าไม่พบ)
+    private string Codes(IEnumerable<string> codes)
+    {
+        var list = codes.Select(c => (c ?? "").Trim()).Where(c => c.Length > 0)
+            .Select(c => qr.Read(c) is { Kind: 'P' } t ? t.Value : c.Replace(",", ""))
+            .ToList();
+        if (list.Count == 0) throw new AppException("ยังไม่มีรายชื่อ");
+        return string.Join(',', list);
+    }
+
+    private Task AnnounceAsync(int eventId, IReadOnlyList<DrawDto> winners) =>
+        realtime.SendAsync(eventId, "draw", new
         {
             batchNo = winners.FirstOrDefault()?.BatchNo,
             prizeName = winners.FirstOrDefault()?.PrizeName,
             prizeType = winners.FirstOrDefault()?.PrizeType,
             winners = winners.Select(w => new { w.DrawId, w.EmpCode, w.FullName, w.Department })
         });
-        return winners;
-    }
 
     public async Task<PagedResult<DrawDto>> ListAsync(DrawQuery q, CancellationToken ct)
     {

@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/auth'
 import meRoutes from './modules/me'
 import adminRoutes from './modules/admin'
 import screenRoutes from './modules/screen'
+import printRoutes from './modules/print'
 
 const routes = [
   { path: '/', redirect: () => useAuthStore().home },
@@ -11,6 +12,7 @@ const routes = [
   ...meRoutes,
   ...adminRoutes,
   ...screenRoutes,
+  ...printRoutes,
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 

@@ -55,7 +55,9 @@ export const drawService = {
   void: (eventId, drawId, reason) => http.post(`/api/events/${eventId}/draws/${drawId}/void`, { reason }),
   claim: (eventId, drawId) => http.post(`/api/events/${eventId}/draws/${drawId}/claim`),
   claimScan: (eventId, code) => http.post(`/api/events/${eventId}/draws/claim-scan`, { code }),
-  giftBackfill: eventId => http.post(`/api/events/${eventId}/draws/gift-backfill`)
+  giftBackfill: eventId => http.post(`/api/events/${eventId}/draws/gift-backfill`),
+  manualCheck: (eventId, body) => http.post(`/api/events/${eventId}/draws/manual/check`, body),
+  manualSave: (eventId, body) => http.post(`/api/events/${eventId}/draws/manual`, body)
 }
 
 export const adminService = {

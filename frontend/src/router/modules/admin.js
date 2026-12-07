@@ -12,6 +12,7 @@ export default [
       { path: 'claim', name: 'ScanClaim', component: v('ScanClaim') },
       { path: 'draws', name: 'Draws', component: v('Draws') },
       { path: 'draw', name: 'DrawControl', component: v('DrawControl'), meta: { role: 'ADMIN' } },
+      { path: 'draw-manual', name: 'DrawManual', component: v('DrawManual'), meta: { role: 'ADMIN' } },
       { path: 'prizes', name: 'Prizes', component: v('Prizes'), meta: { role: 'ADMIN' } },
       { path: 'employees', name: 'Employees', component: v('Employees'), meta: { role: 'ADMIN' } },
       { path: 'departments', name: 'Departments', component: v('Departments'), meta: { role: 'ADMIN' } },

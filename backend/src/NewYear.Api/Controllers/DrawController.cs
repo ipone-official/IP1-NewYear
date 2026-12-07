@@ -53,6 +53,18 @@ public sealed class DrawController(DrawService service) : ControllerBase
     public async Task<IActionResult> Draw(int eventId, DrawRequest body, CancellationToken ct) =>
         Ok(ApiResponse.Ok(await service.DrawAsync(body with { EventId = eventId }, User.UserName(), ct)));
 
+    /// <summary>ตรวจรายชื่อผู้ได้รางวัลจากการจับฉลากนอกระบบ (ยังไม่บันทึก)</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpPost("manual/check")]
+    public async Task<IActionResult> ManualCheck(int eventId, DrawManualRequest body, CancellationToken ct) =>
+        Ok(ApiResponse.Ok(await service.ManualCheckAsync(eventId, body, ct)));
+
+    /// <summary>บันทึกผู้ได้รางวัลจากการจับฉลากนอกระบบ</summary>
+    [Authorize(Policy = Policies.Admin)]
+    [HttpPost("manual")]
+    public async Task<IActionResult> ManualSave(int eventId, DrawManualRequest body, CancellationToken ct) =>
+        Ok(ApiResponse.Ok(await service.ManualSaveAsync(eventId, body, User.UserName(), ct), "บันทึกผู้ได้รางวัลแล้ว"));
+
     /// <summary>รายชื่อสำหรับแอนิเมชันหมุนบนจอ</summary>
     [HttpGet("pool")]
     public async Task<IActionResult> Pool(int eventId, CancellationToken ct) =>
