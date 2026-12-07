@@ -7,7 +7,7 @@ ASP.NET Core 8 + SignalR + Dapper/Stored Procedure (SQL Server 192.168.10.188, D
 database/   tables/ procedures/ seed/  + deploy.ps1 (รันซ้ำได้)
 backend/    NewYear.Api (Controllers, SignalR hub, wwwroot = หน้าเว็บที่ build แล้ว)
             NewYear.Core (DTO, Service, กติกา)  NewYear.Infrastructure (SqlExecutor, Repository, AD/LDAP, JWT, QR token, ส่งเมลผ่าน Microsoft Graph)
-frontend/   Vue 3 (Vite) build ออกไปที่ backend/src/NewYear.Api/wwwroot
+frontend/   Vue 3 (Vite) build ออกไปที่ frontend/dist
 ```
 
 ## รันบนเครื่องพัฒนา
@@ -19,7 +19,7 @@ cd frontend; npm install; npm run dev                    # http://localhost:5173
 
 ## Deploy (IIS)
 1. `database\deploy.ps1 -ConnectionString "..."` (ครั้งแรกสร้าง DB ก่อน: `CREATE DATABASE IP1_NEWYEAR`) รันซ้ำได้ทุกครั้งที่อัปเดต
-2. `cd frontend; npm run build` (ได้ไฟล์ใน `backend/src/NewYear.Api/wwwroot`) build สำหรับโฟลเดอร์ `/ApiNewYear/` ตาม `frontend/.env.production` (`VITE_BASE`) ถ้าย้ายที่ติดตั้งต้องแก้ค่านี้แล้ว build ใหม่ · ทดสอบกับ API เครื่องตัวเอง (http://localhost:5000) ใช้ `npm run build:local`
+2. `cd frontend; npm run build` (ได้ไฟล์ใน `frontend/dist` ให้คัดลอกไปไว้ในโฟลเดอร์ `wwwroot` ของ API บน IIS) build สำหรับโฟลเดอร์ `/ApiNewYear/` ตาม `frontend/.env.production` (`VITE_BASE`) ถ้าย้ายที่ติดตั้งต้องแก้ค่านี้แล้ว build ใหม่ · ทดสอบกับ API เครื่องตัวเอง (http://localhost:5000) ใช้ `npm run build:local`
 3. `cd backend; dotnet publish src/NewYear.Api -c Release -o publish` แล้วเอา `publish` ขึ้น IIS (ต้องมี .NET 8 Hosting Bundle)
 4. ใส่ค่าจริงใน `appsettings.Production.json` บนเครื่อง server (ไฟล์นี้ไม่อยู่ใน git):
    - `ConnectionStrings:Default` (แนะนำ login เฉพาะแอป ไม่ใช้ sa)

@@ -22,3 +22,4 @@ frontend/dev-dist/
 *.user
 frontend/.env.local
 frontend/.env.*.local
+frontend/dist/

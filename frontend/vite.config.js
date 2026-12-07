@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => ({
     }
   },
   build: {
-    outDir: '../backend/src/NewYear.Api/wwwroot',
+    outDir: 'dist',
     emptyOutDir: true,
     chunkSizeWarningLimit: 1500
   }
