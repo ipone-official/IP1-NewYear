@@ -14,12 +14,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { meService } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { useRealtime } from '@/composables/useRealtime'
 import PrizeTicket from '@/components/common/PrizeTicket.vue'
 
 const draws = ref([])
+const profile = ref({})
 const loading = ref(true)
 const groups = computed(() => {
   const m = new Map()
@@ -27,7 +29,26 @@ const groups = computed(() => {
   return [...m.entries()].map(([year, items]) => ({ year, items }))
 })
 
+async function load() {
+  const data = (await meService.get()).data
+  draws.value = data.draws
+  profile.value = data.profile || {}
+}
+
+// อัปเดตทันทีเมื่อถูกสแกนรับของ / ได้รางวัลใหม่ / ถูกยกเลิกรางวัล
+const eventId = computed(() => profile.value.eventId || null)
+useRealtime(eventId, m => {
+  const mine = profile.value.empCode
+  const hit = m.data?.empCode === mine || m.data?.winners?.some(w => w.empCode === mine)
+  if ((['claim', 'drawVoid', 'draw'].includes(m.type) && hit) || m.type === 'gift' || m.type === 'reconnected') load().catch(() => {})
+})
+
+// กลับมาที่หน้านี้ (สลับแอป/ปลดล็อกจอ) ให้ดึงข้อมูลใหม่ เผื่อพลาดข้อความระหว่างจอดับ
+const onVisible = () => { if (document.visibilityState === 'visible') load().catch(() => {}) }
+document.addEventListener('visibilitychange', onVisible)
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible))
+
 onMounted(async () => {
-  try { draws.value = (await meService.get()).data.draws } catch (e) { useToast().error(e) } finally { loading.value = false }
+  try { await load() } catch (e) { useToast().error(e) } finally { loading.value = false }
 })
 </script>
