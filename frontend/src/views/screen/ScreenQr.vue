@@ -2,8 +2,7 @@
   <ScreenFrame :title="event?.eventName || ''">
     <div class="d-flex align-center justify-center flex-grow-1 ga-16 px-10">
       <div class="qr-card">
-        <!-- จอหน้างาน: URL ยาว + สแกนจากไกล จึงไม่ใส่โลโก้ (QR จะแน่นเกินไป) -->
-        <QrImage :value="qr.url" :size="460" :dark="qrDark" :logo="false" />
+        <QrImage :value="qr.url" :size="460" :dark="qrDark" />
         <div class="d-flex align-center ga-3 mt-5"><div class="timer flex-grow-1"><div :style="{ width: (left / total) * 100 + '%' }" /></div><span class="tabular text-body-2" style="color:var(--ny-muted)">{{ left }} วิ</span></div>
       </div>
       <div style="max-width:520px">
