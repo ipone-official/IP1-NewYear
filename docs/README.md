@@ -27,7 +27,7 @@ cd frontend; npm install; npm run dev                    # http://localhost:5173
    - `App:PublicUrl` = URL จริง รวมโฟลเดอร์ เช่น `https://portal.ip-one.com/Web-HappyNewYear` (ที่อยู่หน้าเว็บ ใช้สร้างลิงก์ในอีเมลและ QR หน้างาน)
    - `App:DevLogin` = `false`
    - `Graph:TenantId`, `Graph:ClientId`, `Graph:ClientSecret` (แอปใน Entra ID ที่มีสิทธิ์ Application `Mail.Send`)
-   - `Graph:From` = กล่องเมลผู้ส่งที่มีอยู่จริง (แนะนำกล่อง no-reply) · `Graph:PerMinute` ค่าเริ่มต้น 28 (โควตา Exchange Online ~30/นาที)
+   - `Graph:From` = กล่องเมลผู้ส่งที่มีอยู่จริง (แนะนำกล่อง no-reply) · `Graph:FromName` = ชื่อที่แสดงของผู้ส่ง เช่น `HR Happy New Year` · `Graph:PerMinute` ค่าเริ่มต้น 28 (โควตา Exchange Online ~30/นาที)
 5. Application Pool: **Start Mode = AlwaysRunning** และ **Idle Time-out = 0** (งานส่งอีเมลเบื้องหลังจะได้ไม่หยุดเมื่อไม่มีคนเปิดเว็บ คิวอยู่ใน DB ไม่หาย)
 6. **ต้องเปิด HTTPS** ไม่งั้นมือถือเปิดกล้องสแกน QR ไม่ได้ และติดตั้งเป็นแอป/เปิดบัตรตอนออฟไลน์ไม่ได้
 7. IIS ต้องติดตั้ง/เปิด **WebSocket Protocol** (Windows Features) สำหรับจอเรียลไทม์

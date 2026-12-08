@@ -32,6 +32,8 @@ public sealed class GraphMailSender(IConfiguration config) : IMailSender
             message = new
             {
                 subject,
+                // ชื่อที่แสดงของผู้ส่ง (Graph:FromName) ถ้าไม่ตั้งจะใช้ชื่อของกล่องเมล
+                from = new { emailAddress = new { address = _s["From"], name = _s["FromName"] ?? "" } },
                 body = new { contentType = "HTML", content = html },
                 toRecipients = new[] { new { emailAddress = new { address = to } } }
             },
