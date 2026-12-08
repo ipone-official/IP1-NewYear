@@ -42,6 +42,9 @@ export default createVuetify({
     VTextarea: field,
     VFileInput: field,
     VDataTable: { hover: true },
-    VDataTableServer: { hover: true }
+    VDataTableServer: { hover: true },
+    VCheckbox: { color: 'primary' },
+    VCheckboxBtn: { color: 'primary' },
+    VSwitch: { color: 'primary' }
   }
 })

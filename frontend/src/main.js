@@ -5,5 +5,6 @@ import router from './router'
 import vuetify from './plugins/vuetify'
 import './theme/global.css'
 import './theme/glass.css'
+import './theme/panels.css'
 
 createApp(App).use(createPinia()).use(router).use(vuetify).mount('#app')

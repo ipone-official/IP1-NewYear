@@ -1,33 +1,36 @@
 <template>
   <div>
-    <div class="d-flex flex-wrap align-center ga-2 mb-4">
+    <div class="d-flex flex-wrap align-end ga-3 mb-4">
       <div>
-        <h1 class="text-h5 font-weight-bold">บันทึกผลจับฉลากนอกระบบ</h1>
+        <h1 class="text-h5 font-weight-bold mb-1">บันทึกผลจับฉลากนอกระบบ</h1>
         <div class="text-body-2 text-medium-emphasis">ผู้บริหารจับรางวัลเอง แล้วนำรายชื่อมาบันทึกที่นี่ ผู้ได้รางวัลจะเห็นในหน้า "ของฉัน" และขึ้นจอใหญ่ทันที</div>
       </div>
       <v-spacer />
-      <v-btn color="secondary" variant="tonal" prepend-icon="mdi-printer-outline" :href="`${base}print/${ev.eventId}/checkin`" target="_blank">พิมพ์รายชื่อคนที่เช็คอิน</v-btn>
+      <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-printer-outline" :href="`${base}print/${ev.eventId}/checkin`" target="_blank">พิมพ์รายชื่อคนที่เช็คอิน</v-btn>
     </div>
-    <v-alert v-if="ev.current?.status === 'DRAFT'" type="warning" variant="tonal" class="mb-4">งานนี้ยังไม่เปิด จึงยังบันทึกผู้ได้รางวัลไม่ได้</v-alert>
+    <v-alert v-if="ev.current?.status === 'DRAFT'" type="warning" variant="tonal" density="compact" class="mb-4">งานนี้ยังไม่เปิด จึงยังบันทึกผู้ได้รางวัลไม่ได้</v-alert>
 
-    <v-row>
+    <v-row dense>
       <v-col cols="12" md="5">
-        <v-card class="pa-4 mb-4">
-          <div class="text-subtitle-1 font-weight-bold mb-3">เลือกรางวัล</div>
-          <v-list density="comfortable" class="pa-0" mandatory>
-            <v-list-item v-for="p in prizes" :key="p.prizeId" :active="prizeId === p.prizeId" color="primary" rounded="lg"
-              :disabled="p.remaining <= 0" @click="prizeId = p.prizeId">
-              <template #prepend><v-icon>{{ p.prizeType === 'GRAND' ? 'mdi-trophy' : 'mdi-ticket-confirmation-outline' }}</v-icon></template>
-              <v-list-item-title>{{ p.prizeName }}</v-list-item-title>
-              <v-list-item-subtitle>{{ prizeTypeText[p.prizeType] }} · เหลือ {{ p.remaining }} / {{ p.qty }}</v-list-item-subtitle>
-            </v-list-item>
-          </v-list>
-          <div v-if="!prizes.length" class="text-body-2 text-medium-emphasis">ยังไม่มีรางวัลใหญ่/จับฉลาก ไปเพิ่มที่ <router-link to="/admin/prizes">ตั้งค่ารางวัล</router-link></div>
-        </v-card>
+        <section class="ny-panel mb-3">
+          <div class="ny-step"><span class="ny-num">1</span>เลือกรางวัล</div>
+          <div class="ny-prizes">
+            <button v-for="p in prizes" :key="p.prizeId" type="button" class="ny-pz" :class="[`tone-${p.prizeType === 'GRAND' ? 'gold' : 'mint'}`, { on: prizeId === p.prizeId }]"
+              :disabled="p.remaining <= 0" :aria-pressed="prizeId === p.prizeId" @click="prizeId = p.prizeId">
+              <span class="ny-tile"><v-icon size="18">{{ p.prizeType === 'GRAND' ? 'mdi-trophy' : 'mdi-ticket-confirmation-outline' }}</v-icon></span>
+              <span class="ny-pz-txt">
+                <span class="ny-pz-name">{{ p.prizeName }}</span>
+                <span class="ny-pz-sub">{{ prizeTypeText[p.prizeType] }} · {{ p.remaining > 0 ? `เหลือ ${p.remaining}/${p.qty}` : 'ครบแล้ว' }}</span>
+              </span>
+              <v-icon v-if="prizeId === p.prizeId" size="18" class="ny-pz-check">mdi-check-circle</v-icon>
+            </button>
+          </div>
+          <div v-if="!prizes.length" class="ny-empty">ยังไม่มีรางวัลใหญ่/จับฉลาก ไปเพิ่มที่ <router-link to="/admin/prizes">ตั้งค่ารางวัล</router-link></div>
+        </section>
 
-        <v-card class="pa-4">
-          <div class="text-subtitle-1 font-weight-bold mb-3">ใส่รายชื่อผู้ได้รางวัล</div>
-          <v-btn-toggle v-model="mode" mandatory color="primary" variant="outlined" divided density="comfortable" class="mb-3">
+        <section class="ny-panel">
+          <div class="ny-step"><span class="ny-num">2</span>ใส่รายชื่อผู้ได้รางวัล</div>
+          <v-btn-toggle v-model="mode" mandatory color="primary" variant="outlined" divided density="compact" class="mb-3 modes">
             <v-btn value="search" prepend-icon="mdi-account-search">ค้นชื่อ</v-btn>
             <v-btn value="scan" prepend-icon="mdi-qrcode-scan">สแกน QR</v-btn>
             <v-btn value="paste" prepend-icon="mdi-format-list-numbered">วางหลายคน</v-btn>
@@ -35,60 +38,66 @@
           <EmployeeSearch v-if="mode === 'search'" :event-id="ev.eventId" @select="e => add([e.empCode])" />
           <QrScanner v-else-if="mode === 'scan'" :paused="checking" @scan="c => add([c])" />
           <template v-else>
-            <v-textarea v-model="pasted" rows="5" auto-grow label="รหัสพนักงาน บรรทัดละคน (หรือคั่นด้วยเว้นวรรค / จุลภาค)" placeholder="003796&#10;000481" />
+            <v-textarea v-model="pasted" rows="4" auto-grow label="รหัสพนักงาน บรรทัดละคน (หรือคั่นด้วยเว้นวรรค / จุลภาค)" placeholder="003796&#10;000481" />
             <v-btn color="primary" variant="tonal" block :disabled="!pasted.trim()" @click="addPasted">เพิ่มเข้ารายชื่อ</v-btn>
           </template>
-        </v-card>
+        </section>
       </v-col>
 
       <v-col cols="12" md="7">
-        <v-card class="pa-4">
+        <section class="ny-panel review">
           <div class="d-flex align-center mb-2">
-            <div class="text-subtitle-1 font-weight-bold">ตรวจรายชื่อก่อนบันทึก <span v-if="selected">· {{ selected.prizeName }}</span></div>
+            <div class="ny-step mb-0"><span class="ny-num">3</span>ตรวจรายชื่อแล้วบันทึก</div>
+            <v-chip v-if="selected" size="small" variant="tonal" class="ml-2" :color="selected.prizeType === 'GRAND' ? 'amber-darken-2' : 'teal'">{{ selected.prizeName }}</v-chip>
             <v-spacer />
             <v-btn v-if="rows.length" variant="text" size="small" @click="clearAll">ล้างทั้งหมด</v-btn>
           </div>
+          <v-progress-linear v-if="checking" indeterminate color="primary" height="2" class="mb-2" />
 
-          <div v-if="!rows.length && !checking" class="text-body-2 text-medium-emphasis pa-6 text-center">
-            ค้นชื่อ สแกน QR บนบัตร/มือถือ หรือวางรหัสพนักงานทางซ้าย ระบบจะตรวจสิทธิ์ให้ก่อนบันทึก
+          <div v-if="!rows.length && !checking" class="ny-empty big">
+            <v-icon size="32" class="mb-1">mdi-account-multiple-plus-outline</v-icon>
+            <div>ค้นชื่อ สแกน QR หรือวางรหัสพนักงานทางซ้าย</div>
+            <div class="text-caption">ระบบจะตรวจสิทธิ์ให้ก่อนบันทึก</div>
           </div>
-          <v-progress-linear v-if="checking" indeterminate color="primary" class="mb-2" />
 
-          <v-list density="comfortable" class="pa-0">
-            <v-list-item v-for="(r, i) in rows" :key="`${r.code}-${i}`">
-              <template #prepend><v-avatar :color="issue(r).color" variant="tonal" size="32" class="tabular">{{ i + 1 }}</v-avatar></template>
-              <v-list-item-title class="font-weight-medium">{{ r.fullName || r.code }}</v-list-item-title>
-              <v-list-item-subtitle>{{ r.empCode || r.code }} · {{ r.department || '-' }}</v-list-item-subtitle>
-              <template #append>
-                <v-chip size="small" :color="issue(r).color" variant="tonal" class="mr-1">{{ issue(r).text }}</v-chip>
-                <v-btn icon="mdi-close" size="small" variant="text" title="เอาออก" @click="remove(i)" />
-              </template>
-            </v-list-item>
-          </v-list>
+          <ol class="ny-rows">
+            <li v-for="(r, i) in rows" :key="`${r.code}-${i}`" class="ny-row" :class="`ny-st-${issue(r).color}`">
+              <span class="ny-idx tabular">{{ i + 1 }}</span>
+              <span class="ny-who">
+                <span class="ny-nm">{{ r.fullName || r.code }}</span>
+                <span class="ny-meta">{{ r.empCode || r.code }} · {{ r.department || '-' }}</span>
+              </span>
+              <span class="ny-pill">{{ issue(r).text }}</span>
+              <v-btn icon="mdi-close" size="x-small" variant="text" title="เอาออก" @click="remove(i)" />
+            </li>
+          </ol>
 
-          <template v-if="rows.length">
-            <v-divider class="my-3" />
-            <div class="text-body-2 mb-3">
-              {{ rows.length }} คน
-              <span v-if="selected"> · รางวัลนี้เหลือ {{ selected.remaining }}</span>
-              <span v-if="blocking" class="text-error"> · บันทึกไม่ได้ {{ blocking }} คน (เอาออกก่อน)</span>
-              <span v-else-if="over" class="text-error"> · เกินจำนวนรางวัลที่เหลือ</span>
-              <span v-else-if="warnings" class="text-warning"> · ต้องยืนยัน {{ warnings }} คน</span>
+          <div v-if="rows.length" class="ny-foot">
+            <div class="ny-sum">
+              <b>{{ rows.length }} คน</b><span v-if="selected"> · รางวัลนี้เหลือ {{ selected.remaining }}</span>
+              <div v-if="blocking" class="text-error">บันทึกไม่ได้ {{ blocking }} คน เอาออกก่อน</div>
+              <div v-else-if="over" class="text-error">เกินจำนวนรางวัลที่เหลือ</div>
+              <div v-else-if="warnings" class="text-warning">ต้องกดยืนยัน {{ warnings }} คน</div>
+              <div v-else class="text-success">พร้อมบันทึก</div>
             </div>
-            <v-btn size="x-large" color="primary" block prepend-icon="mdi-content-save-check" :loading="saving"
-              :disabled="!canSave" @click="save">บันทึกผู้ได้รางวัล {{ rows.length }} คน</v-btn>
-          </template>
-        </v-card>
+            <v-btn color="primary" size="large" prepend-icon="mdi-content-save-check" :loading="saving" :disabled="!canSave" @click="save">บันทึก {{ rows.length }} คน</v-btn>
+          </div>
+        </section>
 
-        <v-card v-if="saved.length" class="pa-4 mt-4">
-          <div class="text-subtitle-1 font-weight-bold mb-2">บันทึกล่าสุด · {{ saved[0].prizeName }}</div>
-          <v-list density="compact" class="pa-0">
-            <v-list-item v-for="w in saved" :key="w.drawId" :title="w.fullName" :subtitle="`${w.empCode} · ${w.department || '-'}`">
-              <template #append><v-chip size="small" color="warning" variant="tonal">รอรับ</v-chip></template>
-            </v-list-item>
-          </v-list>
-          <div class="text-body-2 text-medium-emphasis mt-2">บันทึกผิดคน ยกเลิกได้ที่ <router-link to="/admin/draws">รายชื่อผู้ได้รางวัล</router-link></div>
-        </v-card>
+        <section v-if="saved.length" class="ny-panel done mt-3">
+          <div class="d-flex align-center ga-2 mb-2">
+            <v-icon color="success">mdi-check-circle</v-icon>
+            <div class="font-weight-bold">บันทึกแล้ว · {{ saved[0].prizeName }}</div>
+          </div>
+          <ol class="ny-rows">
+            <li v-for="(w, i) in saved" :key="w.drawId" class="ny-row ny-st-success">
+              <span class="ny-idx tabular">{{ i + 1 }}</span>
+              <span class="ny-who"><span class="ny-nm">{{ w.fullName }}</span><span class="ny-meta">{{ w.empCode }} · {{ w.department || '-' }}</span></span>
+              <span class="ny-pill">รอรับของ</span>
+            </li>
+          </ol>
+          <div class="text-caption text-medium-emphasis mt-2">บันทึกผิดคน ยกเลิกได้ที่ <router-link to="/admin/draws">รายชื่อผู้ได้รางวัล</router-link></div>
+        </section>
       </v-col>
     </v-row>
   </div>
@@ -196,3 +205,9 @@ watch(prizeId, () => check())
 watch(() => ev.eventId, () => { prizeId.value = null; clearAll(); saved.value = []; loadPrizes().catch(e => toast.error(e)) })
 onMounted(() => loadPrizes().catch(e => toast.error(e)))
 </script>
+
+<style scoped>
+.modes { width: 100%; }
+.modes .v-btn { flex: 1; }
+.done { border-color: #cdeedb; background: linear-gradient(170deg, #f3fcf6, #fff 60%); }
+</style>

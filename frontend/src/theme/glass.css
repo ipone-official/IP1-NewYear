@@ -33,9 +33,7 @@
 /* ---------- การ์ด ---------- */
 .v-card.v-card--variant-elevated:not([class*="bg-"]),
 .v-card.v-card--variant-flat:not([class*="bg-"]):not(.ny-hero) {
-  background: var(--glass) !important;
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  background: rgba(255, 255, 255, .94) !important;
   border: 1px solid var(--glass-edge) !important;
   border-radius: 22px !important;
   box-shadow: var(--glass-shadow) !important;
@@ -68,8 +66,6 @@
 .v-field--variant-filled {
   --ny-field-border: #dbe6f4;
   background: #f8fbff !important;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   box-shadow: inset 0 0 0 1px var(--ny-field-border), inset 0 1px 2px rgba(30, 90, 170, .06), 0 1px 0 rgba(255, 255, 255, .6);
 }
 .v-field--variant-filled:hover { --ny-field-border: #b9d6fa; background: #fff !important; }
@@ -110,7 +106,6 @@
 /* ---------- ปุ่ม: เด้งเบา ๆ ---------- */
 .v-btn { transition: transform .25s var(--ease-spring), box-shadow .2s, background-color .2s !important; }
 .v-btn:not(.v-btn--disabled):active { transform: scale(.96); }
-.v-btn--variant-tonal { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 
 /* segmented control แบบ iOS (v-btn-toggle) */
 .v-btn-toggle.v-btn-group {
@@ -128,14 +123,12 @@
 .v-btn-toggle.v-btn-group .v-btn .v-btn__overlay { opacity: 0 !important; }
 .v-btn-toggle.v-btn-group.v-btn-group--density-compact .v-btn { height: 28px !important; }
 
-/* chip กระจก */
-.v-chip--variant-tonal { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 
-/* ---------- เปลี่ยนหน้า ---------- */
-.page-enter-active { transition: opacity .32s var(--ease-out), transform .42s var(--ease-spring), filter .32s var(--ease-out); }
-.page-leave-active { transition: opacity .14s ease, filter .14s ease; }
-.page-enter-from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(6px); }
-.page-leave-to { opacity: 0; filter: blur(4px); }
+/* ---------- เปลี่ยนหน้า: เฟด + เลื่อนขึ้นเล็กน้อย ใช้แค่ opacity/transform (ลื่นบน GPU) ---------- */
+.page-enter-active { transition: opacity .26s var(--ease-out), transform .32s var(--ease-out); }
+.page-leave-active { transition: opacity .12s ease-in; }
+.page-enter-from { opacity: 0; transform: translateY(10px); }
+.page-leave-to { opacity: 0; }
 
 /* การ์ดค่อย ๆ ขึ้นทีละใบตอนเปิดหน้า (ครั้งเดียว) */
 .ny-stagger > * { animation: ny-rise .55s var(--ease-spring) both; }
@@ -147,5 +140,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ny-backdrop i, .ny-stagger > *, .v-dialog.v-overlay--active > .v-overlay__content, .v-menu.v-overlay--active > .v-overlay__content { animation: none !important; }
   .page-enter-active, .page-leave-active { transition: opacity .15s !important; }
-  .page-enter-from { transform: none; filter: none; }
+  .page-enter-from { transform: none; }
 }

@@ -1,32 +1,34 @@
 <template>
   <div>
-    <h1 class="text-h5 font-weight-bold mb-1">สแกนเช็คอิน</h1>
-    <div class="text-body-2 text-medium-emphasis mb-4">สแกน QR ประจำตัวจากมือถือพนักงาน หรือค้นชื่อสำหรับคนที่ไม่มีมือถือ</div>
-    <v-alert v-if="ev.current?.status !== 'OPEN'" type="warning" variant="tonal" class="mb-4">งานนี้ยังไม่เปิดลงทะเบียน</v-alert>
+    <PageHead title="สแกนเช็คอิน" sub="สแกน QR ประจำตัวจากมือถือพนักงาน หรือค้นชื่อสำหรับคนที่ไม่มีมือถือ" />
+    <v-alert v-if="ev.current?.status !== 'OPEN'" type="warning" variant="tonal" density="compact" class="mb-4">งานนี้ยังไม่เปิดลงทะเบียน</v-alert>
 
-    <v-row>
+    <v-row dense>
       <v-col cols="12" md="6">
-        <v-btn-toggle v-model="mode" mandatory color="primary" variant="outlined" divided class="mb-3">
-          <v-btn value="scan" prepend-icon="mdi-camera">สแกนกล้อง</v-btn>
-          <v-btn value="search" prepend-icon="mdi-account-search">ค้นชื่อ</v-btn>
-        </v-btn-toggle>
-        <QrScanner v-if="mode === 'scan'" :paused="busy" @scan="onScan" />
-        <v-card v-else class="pa-4">
-          <EmployeeSearch :event-id="ev.eventId" :site="ev.current?.site" @select="onManual" />
-          <div class="text-caption text-medium-emphasis mt-2">เลือกชื่อแล้วระบบจะเช็คอินให้ทันที</div>
-        </v-card>
+        <section class="ny-panel">
+          <v-btn-toggle v-model="mode" mandatory color="primary" variant="outlined" divided density="compact" class="mb-3 modes">
+            <v-btn value="scan" prepend-icon="mdi-camera">สแกนกล้อง</v-btn>
+            <v-btn value="search" prepend-icon="mdi-account-search">ค้นชื่อ</v-btn>
+          </v-btn-toggle>
+          <QrScanner v-if="mode === 'scan'" :paused="busy" @scan="onScan" />
+          <template v-else>
+            <EmployeeSearch :event-id="ev.eventId" :site="ev.current?.site" @select="onManual" />
+            <div class="text-caption text-medium-emphasis mt-2">เลือกชื่อแล้วระบบจะเช็คอินให้ทันที</div>
+          </template>
+        </section>
       </v-col>
       <v-col cols="12" md="6">
         <ScanResult :result="result" placeholder="ผลการสแกนจะแสดงที่นี่" />
         <ScanFlash :result="result" />
-        <v-card v-if="history.length" class="mt-4 pa-2">
-          <div class="text-caption px-2 pt-1">สแกนล่าสุดจากเครื่องนี้</div>
-          <v-list density="compact">
-            <v-list-item v-for="(h, i) in history" :key="i" :title="h.name || h.message" :subtitle="h.time">
-              <template #prepend><v-icon :color="{ ok: 'success', warn: 'warning', error: 'error' }[h.kind]" size="18">mdi-circle</v-icon></template>
-            </v-list-item>
-          </v-list>
-        </v-card>
+        <section v-if="history.length" class="ny-panel mt-3">
+          <div class="ny-panel-title"><v-icon size="18" color="primary">mdi-history</v-icon>สแกนล่าสุดจากเครื่องนี้</div>
+          <ol class="ny-rows">
+            <li v-for="(h, i) in history" :key="i" class="ny-row" :class="`ny-st-${kindColor[h.kind]}`">
+              <span class="ny-who"><span class="ny-nm">{{ h.name || h.message }}</span><span class="ny-meta">{{ h.title }}</span></span>
+              <span class="ny-meta tabular pr-2">{{ h.time }}</span>
+            </li>
+          </ol>
+        </section>
       </v-col>
     </v-row>
   </div>
@@ -42,12 +44,14 @@ import QrScanner from '@/components/common/QrScanner.vue'
 import ScanResult from '@/components/common/ScanResult.vue'
 import ScanFlash from '@/components/common/ScanFlash.vue'
 import EmployeeSearch from '@/components/common/EmployeeSearch.vue'
+import PageHead from '@/components/common/PageHead.vue'
 
 const ev = useEventStore()
 const mode = ref('scan')
 const busy = ref(false)
 const result = ref(null)
 const history = ref([])
+const kindColor = { ok: 'success', warn: 'warning', error: 'error' }
 
 function show(r) {
   result.value = r
@@ -70,3 +74,8 @@ async function run(call) {
 const onScan = code => run(() => checkinService.scan(ev.eventId, code))
 const onManual = emp => run(() => checkinService.manual(ev.eventId, emp.empCode))
 </script>
+
+<style scoped>
+.modes { width: 100%; }
+.modes .v-btn { flex: 1; }
+</style>

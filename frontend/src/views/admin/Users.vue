@@ -1,27 +1,33 @@
 <template>
   <div>
-    <h1 class="text-h5 font-weight-bold mb-1">สิทธิ์ผู้ใช้</h1>
-    <div class="text-body-2 text-medium-emphasis mb-4">แอดมิน = ทำได้ทุกอย่าง · เจ้าหน้าที่ = สแกนเช็คอิน, แจกของ, ดูภาพรวม/จอใหญ่ (ใช้ชื่อผู้ใช้ AD)</div>
-    <v-card class="pa-4 mb-4">
-      <div class="d-flex flex-wrap ga-3">
-        <v-text-field v-model="form.userName" label="ชื่อผู้ใช้ AD เช่น somchai.k" style="max-width:300px" />
-        <v-select v-model="form.role" :items="roles" style="max-width:200px" />
-        <v-btn color="primary" :disabled="!form.userName" :loading="busy" @click="save">เพิ่ม / เปลี่ยนสิทธิ์</v-btn>
+    <PageHead title="สิทธิ์ผู้ใช้" sub="แอดมินทำได้ทุกอย่าง ส่วนเจ้าหน้าที่สแกนเช็คอิน แจกของ และดูภาพรวม/จอใหญ่ได้ เข้าระบบด้วยชื่อผู้ใช้ AD" />
+
+    <section class="ny-panel mb-3">
+      <div class="ny-panel-title"><v-icon size="18" color="primary">mdi-account-plus-outline</v-icon>เพิ่มหรือเปลี่ยนสิทธิ์</div>
+      <div class="ny-filters">
+        <v-text-field v-model="form.userName" label="ชื่อผู้ใช้ AD เช่น somchai.k" density="compact" hide-details class="ny-kw" @keyup.enter="form.userName && save()" />
+        <v-btn-toggle v-model="form.role" mandatory color="primary" variant="outlined" divided density="compact">
+          <v-btn v-for="r in roles" :key="r.value" :value="r.value">{{ r.title }}</v-btn>
+        </v-btn-toggle>
+        <v-btn color="primary" :disabled="!form.userName" :loading="busy" @click="save">บันทึกสิทธิ์</v-btn>
       </div>
-    </v-card>
-    <v-card>
-      <v-table>
-        <thead><tr><th>ผู้ใช้</th><th>ชื่อ</th><th>สิทธิ์</th><th /></tr></thead>
-        <tbody>
-          <tr v-for="u in users" :key="u.userName">
-            <td>{{ u.userName }}</td>
-            <td>{{ u.fullName || '-' }} <span class="text-caption text-medium-emphasis">{{ u.department }}</span></td>
-            <td><v-chip size="small" :color="u.role === 'ADMIN' ? 'primary' : 'sky'">{{ roleText[u.role] }}</v-chip></td>
-            <td class="text-right"><v-btn icon="mdi-delete-outline" variant="text" size="small" color="error" :disabled="u.userName === auth.user?.userName" @click="remove(u)" /></td>
-          </tr>
-        </tbody>
-      </v-table>
-    </v-card>
+    </section>
+
+    <section class="ny-panel">
+      <div class="ny-panel-title">ผู้มีสิทธิ์ <span class="ny-meta">{{ users.length }} คน</span></div>
+      <div v-if="!users.length" class="ny-empty">ยังไม่มีผู้ใช้</div>
+      <ul class="ny-rows">
+        <li v-for="u in users" :key="u.userName" class="ny-row" :class="u.role === 'ADMIN' ? 'tone-sky ny-st-admin' : 'tone-mint ny-st-staff'">
+          <span class="ny-ava">{{ (u.fullName || u.userName).charAt(0).toUpperCase() }}</span>
+          <span class="ny-who">
+            <span class="ny-nm">{{ u.fullName || u.userName }}<span v-if="u.userName === auth.user?.userName" class="ny-meta"> (คุณ)</span></span>
+            <span class="ny-meta">{{ u.userName }}<span v-if="u.department"> · {{ u.department }}</span></span>
+          </span>
+          <span class="ny-pill">{{ roleText[u.role] }}</span>
+          <v-btn icon="mdi-delete-outline" variant="text" size="small" color="error" title="ลบสิทธิ์" :disabled="u.userName === auth.user?.userName" @click="remove(u)" />
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
@@ -32,6 +38,7 @@ import { adminService } from '@/services/api'
 import { swal } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
 import { roleText, msg } from '@/messages/th'
+import PageHead from '@/components/common/PageHead.vue'
 
 const auth = useAuthStore()
 const toast = useToast()
@@ -55,3 +62,8 @@ async function remove(u) {
 
 onMounted(() => load().catch(e => toast.error(e)))
 </script>
+
+<style scoped>
+.ny-st-admin { --s: #1e7be6; --sbg: #e8f3ff; }
+.ny-st-staff { --s: #0f9b8e; --sbg: #e3f7f3; }
+</style>

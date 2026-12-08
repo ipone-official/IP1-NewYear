@@ -75,7 +75,7 @@ onMounted(async () => {
 .bar.small { height: 12px; }
 .fill { height: 100%; background: linear-gradient(90deg, var(--ny-primary), var(--ny-sky)); border-radius: 99px; transition: width .8s ease; box-shadow: 0 0 18px rgba(76, 180, 245, .45); }
 .bar:not(.small) .fill { background: linear-gradient(90deg, var(--ny-primary), var(--ny-sky) 80%, var(--ny-sun)); }
-.feed { background: rgba(255,255,255,.82); border: 1px solid var(--ny-line); box-shadow: 0 30px 70px -36px rgba(30, 90, 170, .45); backdrop-filter: blur(8px); border-radius: 28px; padding: 28px; overflow: hidden; }
+.feed { background: rgba(255,255,255,.92); border: 1px solid var(--ny-line); box-shadow: 0 30px 70px -36px rgba(30, 90, 170, .45); border-radius: 28px; padding: 28px; overflow: hidden; }
 .feed-item { padding: 14px 0; border-bottom: 1px solid rgba(30, 90, 170, .08); }
 .feed-item:first-child { border-left: 4px solid var(--ny-sun); padding-left: 14px; margin-left: -18px; }
 .feed-item { animation: slide-in .5s ease; }

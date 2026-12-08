@@ -1,0 +1,78 @@
+/* ชิ้นส่วนหน้าแอดมินที่ใช้ร่วมกัน (สุ่มรางวัล, บันทึกผลนอกระบบ, รายชื่อผู้ได้รางวัล) */
+
+.ny-panel { background: #fff; border: 1px solid var(--ny-line); border-radius: 18px; padding: 14px 16px; box-shadow: var(--ny-shadow); }
+.ny-step { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--ny-ink); margin-bottom: 10px; line-height: 1.5; }
+.ny-num { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #fff; background: linear-gradient(145deg, #5cc0ff, var(--ny-primary)); }
+.ny-empty { font-size: 13px; color: var(--ny-muted); }
+.ny-empty.big { text-align: center; padding: 28px 12px; border: 2px dashed #dbe7f6; border-radius: 14px; }
+
+/* โทนสีตามประเภทรางวัล */
+.tone-sky { --c: #1e7be6; --c2: #5cc0ff; --soft: #e8f3ff; }
+.tone-mint { --c: #0f9b8e; --c2: #5fe0c8; --soft: #e3f7f3; }
+.tone-gold { --c: #c98a00; --c2: #ffd25c; --soft: #fff6dc; }
+.ny-tile { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, var(--c2), var(--c)); }
+
+/* ปุ่มเลือกรางวัล */
+.ny-prizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.ny-pz { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border-radius: 13px; border: 1.5px solid #e3ebf6; background: #fff;
+  font: inherit; color: var(--ny-ink); cursor: pointer; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+.ny-pz:hover:not(:disabled) { border-color: var(--c2); background: var(--soft); }
+.ny-pz.on { border-color: var(--c); background: var(--soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2) 35%, transparent); }
+.ny-pz:disabled { opacity: .45; cursor: not-allowed; }
+.ny-pz:focus-visible { outline: 3px solid color-mix(in srgb, var(--c) 45%, transparent); outline-offset: 2px; }
+.ny-pz-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.45; }
+.ny-pz-name { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 1px; }
+.ny-pz-sub { font-size: 12px; color: var(--ny-muted); }
+.ny-pz-check { color: var(--c) !important; }
+
+/* สถานะ: เขียว ผ่าน/รับแล้ว, เหลือง ต้องยืนยัน/รอรับ, แดง บันทึกไม่ได้, เทา ยกเลิก */
+.ny-st-success { --s: #22a55a; --sbg: #e5f7ec; }
+.ny-st-warning { --s: #e6a100; --sbg: #fff4d6; }
+.ny-st-error { --s: #e5484d; --sbg: #fde8e8; }
+.ny-st-grey { --s: #94a3b8; --sbg: #f1f5f9; }
+.ny-pill { flex: none; display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; line-height: 1.5; white-space: nowrap;
+  background: var(--sbg, #f1f5f9); color: color-mix(in srgb, var(--s, #94a3b8) 80%, #000); }
+
+/* รายชื่อคน */
+.ny-rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.ny-row { display: flex; align-items: center; gap: 10px; padding: 7px 6px 7px 10px; border-radius: 12px;
+  background: #fbfdff; border: 1px solid #edf2f9; border-left: 4px solid var(--s, #94a3b8); }
+.ny-idx { width: 20px; flex: none; text-align: right; font-size: 12px; color: var(--ny-muted); font-variant-numeric: tabular-nums; }
+.ny-who { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.45; }
+.ny-nm { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 1px; }
+.ny-meta { font-size: 12px; color: var(--ny-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* แถบสรุปท้ายกล่อง ติดล่างจอเมื่อรายการยาว */
+.ny-foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; margin: 12px -16px -14px; padding: 12px 16px;
+  border-top: 1px solid #edf2f9; background: rgba(255, 255, 255, .96); border-radius: 0 0 18px 18px; }
+.ny-sum { flex: 1; font-size: 13px; line-height: 1.5; }
+.ny-sum b { font-size: 15px; }
+
+/* หัวหน้า (PageHead) */
+.ny-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 16px; }
+.ny-head > :first-child { flex: 1 1 320px; }
+.ny-head-title { font-size: 1.5rem; font-weight: 700; line-height: 1.4; color: var(--ny-ink); margin-bottom: 2px; }
+.ny-head-sub { font-size: 14px; color: var(--ny-muted); line-height: 1.6; max-width: 72ch; }
+.ny-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* แถบตัวกรองเหนือตาราง */
+.ny-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.ny-filters .ny-kw { flex: 1 1 220px; max-width: 320px; }
+.ny-filters .ny-sel { flex: 0 1 180px; }
+/* กล่องที่ห่อตาราง ใช้ clip ไม่ใช้ hidden เพื่อให้หัวตารางค้างตอนเลื่อนได้ */
+.ny-clip { padding: 0; overflow: clip; }
+.ny-clip .v-table > .v-table__wrapper > table > thead > tr > th:first-child,
+.ny-clip .v-table > .v-table__wrapper > table > thead > tr > th:last-child { border-radius: 0; }
+
+/* หัวกล่องย่อย */
+.ny-panel-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--ny-ink); line-height: 1.5; margin-bottom: 10px; }
+
+/* อักษรย่อในวงกลม */
+.ny-ava { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  color: var(--c, var(--ny-primary)); background: var(--soft, var(--ny-ice)); }
+
+/* ตัวเลขสรุปแบบกะทัดรัด */
+.ny-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.ny-stat { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--ny-line); box-shadow: var(--ny-shadow); }
+.ny-stat > div > b { display: block; font-size: 22px; font-weight: 800; line-height: 1.2; color: var(--ny-ink); font-variant-numeric: tabular-nums; }
+.ny-stat > div > span { display: block; font-size: 12.5px; color: var(--ny-muted); line-height: 1.45; }

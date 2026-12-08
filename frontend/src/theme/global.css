@@ -176,3 +176,8 @@ body { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) {
   .ny-sparkles i { animation: none; opacity: .4; }
 }
+
+/* ภาษาไทยมีสระบน/วรรณยุกต์ซ้อน: Vuetify ตั้ง line-height ของรายการแคบและตัดส่วนเกิน จึงเพิ่มที่ว่างด้านบนล่าง */
+.v-list-item-title { line-height: 1.55 !important; padding-block: 1px; }
+.v-list-item-subtitle { line-height: 1.5 !important; }
+.v-list-subheader__text { line-height: 1.5; padding-block: 1px; }

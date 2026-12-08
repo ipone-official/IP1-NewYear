@@ -1,34 +1,32 @@
 <template>
   <div>
-    <h1 class="text-h5 font-weight-bold mb-1">จุดแจกของรางวัล</h1>
-    <div class="text-body-2 text-medium-emphasis mb-4">
-      สแกน QR รับของ (ในหน้ารางวัลของพนักงาน) ระบบบันทึกว่ารับแล้วทันที · หรือสแกน QR ประจำตัว/ค้นชื่อ เพื่อดูรางวัลที่ยังไม่รับ
-    </div>
-    <v-row>
+    <PageHead title="จุดแจกของรางวัล" sub="สแกน QR รับของจากหน้ารางวัลของพนักงาน ระบบจะบันทึกว่ารับแล้วทันที หรือสแกน QR ประจำตัว / ค้นชื่อ เพื่อดูรางวัลที่ยังไม่รับ" />
+
+    <v-row dense>
       <v-col cols="12" md="6">
-        <v-btn-toggle v-model="mode" mandatory color="primary" variant="outlined" divided class="mb-3">
-          <v-btn value="scan" prepend-icon="mdi-camera">สแกนกล้อง</v-btn>
-          <v-btn value="search" prepend-icon="mdi-account-search">ค้นชื่อ</v-btn>
-        </v-btn-toggle>
-        <QrScanner v-if="mode === 'scan'" :paused="busy" @scan="onScan" />
-        <v-card v-else class="pa-4">
-          <EmployeeSearch :event-id="ev.eventId" @select="e => onScan(e.empCode)" />
-        </v-card>
+        <section class="ny-panel">
+          <v-btn-toggle v-model="mode" mandatory color="primary" variant="outlined" divided density="compact" class="mb-3 modes">
+            <v-btn value="scan" prepend-icon="mdi-camera">สแกนกล้อง</v-btn>
+            <v-btn value="search" prepend-icon="mdi-account-search">ค้นชื่อ</v-btn>
+          </v-btn-toggle>
+          <QrScanner v-if="mode === 'scan'" :paused="busy" @scan="onScan" />
+          <EmployeeSearch v-else :event-id="ev.eventId" @select="e => onScan(e.empCode)" />
+        </section>
       </v-col>
       <v-col cols="12" md="6">
         <ScanResult :result="result" placeholder="ผลการรับของจะแสดงที่นี่" />
         <ScanFlash :result="result" />
-        <v-card v-if="pending" class="mt-4 pa-4">
-          <div class="text-subtitle-1 font-weight-bold mb-2">รางวัลที่ยังไม่รับของ {{ pendingName }}</div>
-          <div v-if="!pending.length" class="text-body-2 text-medium-emphasis">ไม่มีรางวัลค้างรับ</div>
-          <v-list density="comfortable" class="pa-0">
-            <v-list-item v-for="d in pending" :key="d.drawId" :title="d.prizeName" :subtitle="prizeTypeText[d.prizeType]">
-              <template #append>
-                <v-btn color="success" :loading="busy" @click="claim(d)">ให้ของแล้ว</v-btn>
-              </template>
-            </v-list-item>
-          </v-list>
-        </v-card>
+        <section v-if="pending" class="ny-panel mt-3">
+          <div class="ny-panel-title"><v-icon size="18" color="amber-darken-2">mdi-gift-outline</v-icon>รางวัลที่ยังไม่รับของ {{ pendingName }}</div>
+          <div v-if="!pending.length" class="ny-empty">ไม่มีรางวัลค้างรับ</div>
+          <ol class="ny-rows">
+            <li v-for="d in pending" :key="d.drawId" class="ny-row ny-st-warning" :class="tone[d.prizeType]">
+              <span class="ny-tile"><v-icon size="18">{{ icon[d.prizeType] }}</v-icon></span>
+              <span class="ny-who"><span class="ny-nm">{{ d.prizeName }}</span><span class="ny-meta">{{ prizeTypeText[d.prizeType] }}</span></span>
+              <v-btn color="success" variant="flat" size="small" prepend-icon="mdi-gift-open-outline" :loading="busy" @click="claim(d)">ให้ของแล้ว</v-btn>
+            </li>
+          </ol>
+        </section>
       </v-col>
     </v-row>
   </div>
@@ -44,6 +42,7 @@ import QrScanner from '@/components/common/QrScanner.vue'
 import ScanResult from '@/components/common/ScanResult.vue'
 import ScanFlash from '@/components/common/ScanFlash.vue'
 import EmployeeSearch from '@/components/common/EmployeeSearch.vue'
+import PageHead from '@/components/common/PageHead.vue'
 
 const ev = useEventStore()
 const mode = ref('scan')
@@ -51,6 +50,8 @@ const busy = ref(false)
 const result = ref(null)
 const pending = ref(null)
 const pendingName = ref('')
+const tone = { GIFT: 'tone-sky', LUCKY: 'tone-mint', GRAND: 'tone-gold' }
+const icon = { GIFT: 'mdi-gift-outline', LUCKY: 'mdi-ticket-confirmation-outline', GRAND: 'mdi-trophy' }
 
 function ok(d) {
   result.value = { kind: 'ok', title: 'บันทึกรับของแล้ว', name: d.fullName, sub: `${d.empCode} · ${d.department || ''}`, extra: d.prizeName }
@@ -87,3 +88,8 @@ async function claim(d) {
   } finally { busy.value = false }
 }
 </script>
+
+<style scoped>
+.modes { width: 100%; }
+.modes .v-btn { flex: 1; }
+</style>

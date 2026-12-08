@@ -1,25 +1,21 @@
 <template>
   <div>
-    <div class="d-flex flex-wrap align-center ga-2 mb-4">
-      <h1 class="text-h5 font-weight-bold">พนักงาน</h1>
-      <v-spacer />
-      <v-btn variant="tonal" prepend-icon="mdi-database-sync" :loading="syncing" @click="sync">ดึงรายชื่อล่าสุดจาก AD</v-btn>
-      <v-btn variant="tonal" color="primary" prepend-icon="mdi-file-upload-outline" @click="importDlg = true">Import ฝั่งจากไฟล์</v-btn>
-      <v-btn variant="tonal" prepend-icon="mdi-email-fast-outline" @click="sendAll">ส่งลิงก์ทางอีเมล</v-btn>
-      <v-btn variant="tonal" prepend-icon="mdi-file-excel-outline" @click="exportCsv">Export เช็คอิน</v-btn>
-      <v-btn color="primary" prepend-icon="mdi-account-plus" @click="addDlg = true">เพิ่มคน</v-btn>
-    </div>
+    <PageHead title="พนักงาน" sub="รายชื่อจาก AD กำหนดว่าใครไปงานไหน เช็คอินแทน และส่งลิงก์ส่วนตัวทางอีเมล">
+      <v-btn variant="tonal" size="small" prepend-icon="mdi-database-sync" :loading="syncing" @click="sync">ดึงรายชื่อล่าสุดจาก AD</v-btn>
+      <v-btn variant="tonal" size="small" prepend-icon="mdi-file-upload-outline" @click="importDlg = true">Import ฝั่งจากไฟล์</v-btn>
+      <v-btn variant="tonal" size="small" prepend-icon="mdi-email-fast-outline" @click="sendAll">ส่งลิงก์ทางอีเมล</v-btn>
+      <v-btn variant="tonal" size="small" prepend-icon="mdi-file-excel-outline" @click="exportCsv">Export เช็คอิน</v-btn>
+      <v-btn color="primary" size="small" prepend-icon="mdi-account-plus" @click="addDlg = true">เพิ่มคน</v-btn>
+    </PageHead>
 
     <MailProgress ref="mailBox" :site="ev.current?.site" />
 
-    <v-card class="pa-4 mb-4">
-      <v-row dense>
-        <v-col cols="12" sm="4"><v-text-field v-model="f.keyword" label="ค้นชื่อ / รหัส / AD" prepend-inner-icon="mdi-magnify" clearable /></v-col>
-        <v-col cols="6" sm="2"><v-select v-model="f.site" :items="siteFilter" label="ไปงาน" clearable /></v-col>
-        <v-col cols="6" sm="2"><v-select v-model="f.checkedIn" :items="checkFilter" label="เช็คอิน (งานนี้)" clearable /></v-col>
-        <v-col cols="6" sm="2"><v-select v-model="f.isActive" :items="activeFilter" label="สถานะ" clearable /></v-col>
-      </v-row>
-    </v-card>
+    <section class="ny-panel ny-filters mb-3">
+      <v-text-field v-model="f.keyword" label="ค้นชื่อ / รหัส / AD" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="ny-kw" />
+      <v-select v-model="f.site" :items="siteFilter" label="ไปงาน" density="compact" hide-details clearable class="ny-sel" />
+      <v-select v-model="f.checkedIn" :items="checkFilter" label="เช็คอิน (งานนี้)" density="compact" hide-details clearable class="ny-sel" />
+      <v-select v-model="f.isActive" :items="activeFilter" label="สถานะ" density="compact" hide-details clearable class="ny-sel" />
+    </section>
 
     <v-expand-transition>
       <div v-if="selected.length" class="bulk-bar mb-3">
@@ -37,20 +33,19 @@
       <v-btn v-for="o in bulkOptions" :key="o.value" size="small" :color="o.color" variant="tonal" @click="bulkFiltered(o)">{{ o.title }}</v-btn>
     </div>
 
-    <v-card>
+    <section class="ny-panel ny-clip">
       <v-data-table-server v-model="selected" show-select item-value="empCode" v-model:page="page" v-model:items-per-page="pageSize" :headers="headers" :items="items" :items-length="total"
         :loading="loading" density="comfortable" items-per-page-text="ต่อหน้า" no-data-text="ไม่มีข้อมูล" @update:options="load">
         <template #item.fullName="{ item }">
-          <div class="font-weight-medium" :class="{ 'text-decoration-line-through text-medium-emphasis': !item.isActive }">{{ item.fullName }}</div>
-          <div class="text-caption text-medium-emphasis">{{ item.empCode }} · {{ item.samAccount || item.source }}<span v-if="!item.inSource" class="text-warning"> · ไม่พบใน AD แล้ว</span></div>
+          <div class="ny-nm" :class="{ 'text-decoration-line-through text-medium-emphasis': !item.isActive }">{{ item.fullName }}</div>
+          <div class="ny-meta">{{ item.empCode }} · {{ item.samAccount || item.source }}<span v-if="!item.inSource" class="text-warning"> · ไม่พบใน AD แล้ว</span></div>
         </template>
         <template #item.site="{ item }">
-          <v-chip v-if="item.site" size="small" :color="siteColor[item.site]" variant="tonal">{{ siteText[item.site] }}</v-chip>
-          <v-chip v-else size="small" color="error" variant="outlined">ยังไม่จัด</v-chip>
-          <div class="text-caption text-medium-emphasis">{{ item.siteFrom === 'EMP' ? 'แก้รายคน' : item.siteFrom === 'DEPT' ? 'ตามแผนก' : '' }}</div>
+          <span class="ny-pill" :class="`site-${item.site || 'UNSET'}`">{{ item.site ? siteText[item.site] : 'ยังไม่จัด' }}</span>
+          <div class="ny-meta mt-1">{{ item.siteFrom === 'EMP' ? 'แก้รายคน' : item.siteFrom === 'DEPT' ? 'ตามแผนก' : '' }}</div>
         </template>
         <template #item.checkinAt="{ item }">
-          <span v-if="item.checkinAt" class="text-success">{{ fmtTime(item.checkinAt) }} · {{ methodText[item.checkinMethod] }}</span>
+          <span v-if="item.checkinAt" class="ny-pill ny-st-success">{{ fmtTime(item.checkinAt) }} · {{ methodText[item.checkinMethod] }}</span>
           <span v-else class="text-medium-emphasis">-</span>
         </template>
         <template #item.actions="{ item }">
@@ -66,7 +61,7 @@
           </v-menu>
         </template>
       </v-data-table-server>
-    </v-card>
+    </section>
 
     <SiteImportDialog v-model="importDlg" @saved="load" />
 
@@ -110,6 +105,7 @@ import { employeeService, checkinService, adminService, mailService } from '@/se
 import { swal } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
 import MailProgress from '@/components/employee/MailProgress.vue'
+import PageHead from '@/components/common/PageHead.vue'
 import { siteText, siteOptions, methodText, msg } from '@/messages/th'
 import { fmtTime } from '@/utils/format'
 
@@ -119,7 +115,6 @@ const f = reactive({ keyword: '', site: null, checkedIn: null, isActive: null })
 const siteFilter = [...siteOptions, { title: 'ยังไม่จัด', value: 'UNSET' }]
 const checkFilter = [{ title: 'เช็คอินแล้ว', value: true }, { title: 'ยังไม่เช็คอิน', value: false }]
 const activeFilter = [{ title: 'เข้าร่วม', value: true }, { title: 'ปิดแล้ว', value: false }]
-const siteColor = { FAC: 'sky', HQ: 'primary', NONE: 'grey' }
 const headers = [
   { title: 'พนักงาน', key: 'fullName', sortable: false },
   { title: 'แผนก', key: 'department', sortable: false },
@@ -252,4 +247,8 @@ const exportCsv = () => adminService.download(`/api/events/${ev.eventId}/export/
 .bulk-bar, .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px; }
 .bulk-bar { background: linear-gradient(135deg, #3b97f2, var(--ny-primary)); color: #fff; box-shadow: var(--ny-shadow); }
 .filter-bar { background: var(--ny-ice); color: var(--ny-navy); font-size: 14px; }
+.site-FAC { --s: #0f9b8e; --sbg: #e3f7f3; }
+.site-HQ { --s: #1e7be6; --sbg: #e8f3ff; }
+.site-NONE { --s: #94a3b8; --sbg: #f1f5f9; }
+.site-UNSET { --s: #e5484d; --sbg: #fde8e8; }
 </style>

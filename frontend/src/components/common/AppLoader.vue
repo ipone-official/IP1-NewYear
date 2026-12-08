@@ -47,7 +47,7 @@ defineProps({ text: String, overlay: Boolean })
   -webkit-mask: radial-gradient(circle 9px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
   mask: radial-gradient(circle 9px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
 .p-orb { position: relative; width: 48px; height: 48px; display: grid; place-items: center; }
-.swirl { position: absolute; inset: -3px; border-radius: 50%; filter: blur(5px);
+.swirl { position: absolute; inset: -3px; border-radius: 50%; filter: blur(5px); will-change: transform;
   background: conic-gradient(from 0deg, #1e7be6, #4cb4f5, #ffc83d, #7cc6ff, #1e7be6); animation: spin 1.6s linear infinite; }
 .lens { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .95), rgba(255, 255, 255, .6) 55%, rgba(255, 255, 255, .45));

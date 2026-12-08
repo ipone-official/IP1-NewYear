@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- ตั๋วงาน: ฝั่งซ้ายข้อมูลงาน ฝั่งขวาต้นขั้วบอกวันจัดงาน -->
-    <section class="pass mb-6">
+    <section class="pass mb-5">
       <div class="pass-main">
         <div class="d-flex flex-wrap align-center ga-2">
           <v-chip size="small" color="primary" variant="tonal">{{ siteText[ev.current?.site] || '-' }}</v-chip>
@@ -30,7 +30,7 @@
       </div>
     </section>
 
-    <v-alert v-if="ev.current?.status !== 'OPEN'" type="info" variant="tonal" class="mb-4">
+    <v-alert v-if="ev.current?.status !== 'OPEN'" type="info" variant="tonal" density="compact" class="mb-4">
       งานนี้ยัง{{ ev.current?.status === 'CLOSED' ? 'ปิดแล้ว' : 'ไม่เปิด' }} เช็คอินและสุ่มรางวัลจะใช้ได้เมื่อเปลี่ยนสถานะเป็น "เปิดลงทะเบียน" ที่เมนู <router-link to="/admin/events">งาน</router-link>
     </v-alert>
 
@@ -42,41 +42,41 @@
       <v-col cols="12" sm="6" lg="3"><StatCard label="อัตราเข้างาน" icon="mdi-chart-donut" tone="green" :value="pct(s.checkedIn, s.eligible)" suffix="%" hint="ของผู้มีสิทธิ์ทั้งหมด" /></v-col>
     </v-row>
 
-    <v-row v-if="data" class="mt-1">
+    <v-row v-if="data" dense class="mt-2">
       <v-col cols="12" lg="7">
-        <v-card class="pa-4">
-          <div class="d-flex align-center mb-3">
-            <div class="text-subtitle-1 font-weight-bold">แยกตามแผนก</div>
+        <section class="ny-panel">
+          <div class="d-flex align-center ga-3 mb-2">
+            <div class="ny-panel-title mb-0"><v-icon size="18" color="primary">mdi-sitemap-outline</v-icon>แยกตามแผนก</div>
             <v-spacer />
-            <v-text-field v-model="deptQ" density="compact" placeholder="ค้นแผนก" prepend-inner-icon="mdi-magnify" style="max-width:220px" />
+            <v-text-field v-model="deptQ" density="compact" hide-details placeholder="ค้นแผนก" prepend-inner-icon="mdi-magnify" style="max-width:220px" />
           </div>
-          <div style="max-height:480px;overflow:auto">
-            <div v-for="d in depts" :key="d.department" class="py-2 dept-row">
-              <div class="d-flex text-body-2">
-                <span class="text-truncate">{{ d.department }}</span>
+          <div class="depts">
+            <div v-for="d in depts" :key="d.department" class="dept" :class="{ full: d.eligible && d.checkedIn >= d.eligible }">
+              <div class="d-flex align-center ga-2">
+                <span class="dept-name">{{ d.department || '(ไม่ระบุแผนก)' }}</span>
                 <v-spacer />
-                <span class="tabular font-weight-medium">{{ d.checkedIn }} / {{ d.eligible }}</span>
+                <span class="tabular dept-num"><b>{{ d.checkedIn }}</b> / {{ d.eligible }}</span>
               </div>
-              <v-progress-linear :model-value="pct(d.checkedIn, d.eligible)" height="6" rounded color="primary" bg-color="blue-lighten-5" class="mt-1" />
+              <div class="bar"><i :style="{ width: pct(d.checkedIn, d.eligible) + '%' }" /></div>
             </div>
+            <div v-if="!depts.length" class="ny-empty pa-2">ไม่พบแผนก</div>
           </div>
-        </v-card>
+        </section>
       </v-col>
       <v-col cols="12" lg="5">
-        <v-card class="pa-4">
-          <div class="text-subtitle-1 font-weight-bold mb-2">เข้างานล่าสุด</div>
-          <v-list density="compact" class="pa-0">
-            <v-list-item v-for="r in data.recent" :key="r.empCode + r.checkinAt" :title="r.fullName" :subtitle="r.department">
-              <template #append>
-                <div class="text-right">
-                  <div class="text-body-2 tabular">{{ fmtTime(r.checkinAt) }}</div>
-                  <div class="text-caption text-medium-emphasis">{{ methodText[r.method] }}</div>
-                </div>
-              </template>
-            </v-list-item>
-            <div v-if="!data.recent.length" class="text-body-2 text-medium-emphasis pa-2">ยังไม่มีคนเช็คอิน</div>
-          </v-list>
-        </v-card>
+        <section class="ny-panel">
+          <div class="ny-panel-title"><v-icon size="18" color="success">mdi-login-variant</v-icon>เข้างานล่าสุด</div>
+          <div v-if="!data.recent.length" class="ny-empty big">ยังไม่มีคนเช็คอิน</div>
+          <ul class="ny-rows recent">
+            <li v-for="r in data.recent" :key="r.empCode + r.checkinAt" class="ny-row ny-st-success">
+              <span class="ny-who"><span class="ny-nm">{{ r.fullName }}</span><span class="ny-meta">{{ r.department || '-' }}</span></span>
+              <span class="text-right pr-1">
+                <span class="d-block tabular font-weight-bold">{{ fmtTime(r.checkinAt) }}</span>
+                <span class="ny-meta d-block">{{ methodText[r.method] }}</span>
+              </span>
+            </li>
+          </ul>
+        </section>
       </v-col>
     </v-row>
   </div>
@@ -119,7 +119,16 @@ onMounted(load)
 </script>
 
 <style scoped>
-.dept-row + .dept-row { border-top: 1px solid var(--ny-line); }
+.depts { max-height: 480px; overflow: auto; margin-right: -6px; padding-right: 6px; }
+.dept { padding: 8px 2px; }
+.dept + .dept { border-top: 1px solid #edf2f9; }
+.dept-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.55; }
+.dept-num { font-size: 13px; color: var(--ny-muted); }
+.dept-num b { color: var(--ny-ink); font-size: 14px; }
+.bar { height: 6px; border-radius: 99px; background: #e8f1fc; margin-top: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #5cc0ff, var(--ny-primary)); transition: width .5s ease; }
+.dept.full .bar i { background: linear-gradient(90deg, #5fe0c8, #22a55a); }
+.recent { max-height: 500px; overflow: auto; }
 .pass { display: grid; grid-template-columns: 1fr 200px; border-radius: 26px; overflow: hidden; position: relative;
   filter: drop-shadow(0 14px 28px rgba(30, 90, 170, .08)); overflow: visible; }
 .pass-main { padding: 26px 30px 26px; background: #fff; border: 1px solid rgba(30, 90, 170, .08); border-right: 0; border-radius: 26px 0 0 26px; }

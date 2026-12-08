@@ -1,15 +1,19 @@
 <template>
   <div>
-    <h1 class="text-h5 font-weight-bold mb-4">ประวัติการทำงาน</h1>
-    <v-card class="pa-4 mb-4">
-      <v-text-field v-model="keyword" label="ค้นการกระทำ / รหัส / ผู้ทำ" prepend-inner-icon="mdi-magnify" style="max-width:360px" clearable />
-    </v-card>
-    <v-card>
+    <PageHead title="ประวัติการทำงาน" sub="ทุกการเปลี่ยนแปลงในระบบ ใครทำ ทำอะไร เมื่อไร" />
+    <section class="ny-panel ny-filters mb-3">
+      <v-text-field v-model="keyword" label="ค้นการกระทำ / รหัส / ผู้ทำ" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="ny-kw" />
+    </section>
+    <section class="ny-panel ny-clip">
       <v-data-table-server v-model:page="page" v-model:items-per-page="pageSize" :headers="headers" :items="items" :items-length="total"
-        :loading="loading" density="compact" items-per-page-text="ต่อหน้า" no-data-text="ไม่มีข้อมูล" @update:options="load">
-        <template #item.actionAt="{ value }">{{ fmtDateTime(value) }}</template>
+        :loading="loading" density="compact" items-per-page-text="ต่อหน้า" no-data-text="ไม่พบประวัติตามที่ค้น" loading-text="กำลังโหลด..." @update:options="load">
+        <template #item.actionAt="{ value }"><span class="ny-meta tabular text-no-wrap">{{ fmtDateTime(value) }}</span></template>
+        <template #item.action="{ value }"><span class="ny-pill act">{{ value }}</span></template>
+        <template #item.refKey="{ value }"><span class="tabular">{{ value }}</span></template>
+        <template #item.detail="{ value }"><span class="detail">{{ value }}</span></template>
+        <template #item.actionBy="{ value }"><span class="text-no-wrap">{{ value }}</span></template>
       </v-data-table-server>
-    </v-card>
+    </section>
   </div>
 </template>
 
@@ -18,6 +22,7 @@ import { ref, watch } from 'vue'
 import { adminService } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { fmtDateTime } from '@/utils/format'
+import PageHead from '@/components/common/PageHead.vue'
 
 const toast = useToast()
 const keyword = ref('')
@@ -45,3 +50,8 @@ async function load() {
 let t = null
 watch(keyword, () => { clearTimeout(t); t = setTimeout(() => { page.value = 1; load() }, 400) })
 </script>
+
+<style scoped>
+.act { --s: #1e7be6; --sbg: #e8f3ff; font-size: 11.5px; }
+.detail { display: block; max-width: 520px; font-size: 13px; color: var(--ny-muted); overflow-wrap: anywhere; line-height: 1.5; padding-block: 4px; }
+</style>

@@ -1,29 +1,31 @@
 <template>
   <div>
-    <div class="d-flex flex-wrap align-center ga-2 mb-1">
-      <h1 class="text-h5 font-weight-bold">แยกฝั่งตามแผนก</h1>
-      <v-spacer />
-      <v-btn variant="tonal" prepend-icon="mdi-auto-fix" @click="applySuggest">เติมค่าแนะนำให้แผนกที่ยังว่าง</v-btn>
-      <v-btn color="primary" prepend-icon="mdi-content-save" :disabled="!dirtyCount" :loading="busy" @click="save">บันทึก ({{ dirtyCount }})</v-btn>
-    </div>
-    <div class="text-body-2 text-medium-emphasis mb-4">
-      กำหนดว่าแต่ละแผนกไปงานไหน ถ้าบางคนไม่ตรงกับแผนก ไปแก้รายคนที่หน้า <router-link to="/admin/employees">พนักงาน</router-link> (ค่ารายคนใช้ก่อนค่าแผนก)
-    </div>
+    <PageHead title="แยกฝั่งตามแผนก">
+      <template #sub>กำหนดว่าแต่ละแผนกไปงานไหน ถ้าบางคนไม่ตรงกับแผนก แก้รายคนได้ที่หน้า <router-link to="/admin/employees">พนักงาน</router-link> (ค่ารายคนใช้ก่อนค่าแผนก)</template>
+      <v-btn variant="tonal" size="small" prepend-icon="mdi-auto-fix" @click="applySuggest">เติมค่าแนะนำให้แผนกที่ยังว่าง</v-btn>
+      <v-btn color="primary" size="small" prepend-icon="mdi-content-save" :disabled="!dirtyCount" :loading="busy" @click="save">บันทึก ({{ dirtyCount }})</v-btn>
+    </PageHead>
 
-    <v-row class="mb-2">
-      <v-col v-for="c in summary" :key="c.label" cols="6" md="3"><StatCard :label="c.label" :value="c.value" :hint="c.hint" :icon="c.icon" :tone="c.tone" /></v-col>
-    </v-row>
-
-    <v-card class="pa-4">
-      <div class="d-flex flex-wrap ga-3 mb-3">
-        <v-text-field v-model="q" placeholder="ค้นแผนก" prepend-inner-icon="mdi-magnify" style="max-width:280px" clearable />
-        <v-select v-model="filter" :items="filterOptions" style="max-width:220px" />
-        <v-spacer />
-        <template v-if="picked.length">
-          <span class="align-self-center text-body-2">เลือก {{ picked.length }} แผนก →</span>
-          <v-btn v-for="s in siteOptions" :key="s.value" variant="outlined" @click="setMany(s.value)">{{ s.title }}</v-btn>
-        </template>
+    <div class="ny-stats mb-3">
+      <div v-for="c in summary" :key="c.label" class="ny-stat" :class="`tone-${c.tone}`">
+        <span class="ny-tile"><v-icon size="18">{{ c.icon }}</v-icon></span>
+        <div class="min-w-0"><span class="lbl">{{ c.label }}</span><b>{{ c.value.toLocaleString('th-TH') }} <small>{{ c.hint }}</small></b></div>
       </div>
+    </div>
+
+    <section class="ny-panel ny-filters mb-3">
+      <v-text-field v-model="q" placeholder="ค้นแผนก" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="ny-kw" />
+      <v-btn-toggle v-model="filter" mandatory color="primary" variant="outlined" divided density="compact">
+        <v-btn v-for="o in filterOptions" :key="o.value" :value="o.value">{{ o.title }}</v-btn>
+      </v-btn-toggle>
+      <v-spacer />
+      <template v-if="picked.length">
+        <span class="text-body-2">ย้าย {{ picked.length }} แผนกที่เลือกไป</span>
+        <v-btn v-for="s in siteOptions" :key="s.value" variant="tonal" color="primary" size="small" @click="setMany(s.value)">{{ s.title }}</v-btn>
+      </template>
+    </section>
+
+    <section class="ny-panel ny-clip">
       <v-data-table v-model="picked" :headers="headers" :items="rows" item-value="department" show-select density="compact"
         :items-per-page="50" items-per-page-text="ต่อหน้า" no-data-text="ไม่มีข้อมูล">
         <template #item.department="{ value }"><span :class="{ 'text-medium-emphasis font-italic': !value }">{{ value || '(ไม่ระบุแผนก)' }}</span></template>
@@ -35,7 +37,7 @@
         <template #item.suggestSite="{ value }"><span class="text-medium-emphasis">{{ value ? siteText[value] : '-' }}</span></template>
         <template #item.dirty="{ item }"><v-icon v-if="item.dirty" color="warning" size="16">mdi-circle-edit-outline</v-icon></template>
       </v-data-table>
-    </v-card>
+    </section>
   </div>
 </template>
 
@@ -44,7 +46,7 @@ import { ref, computed, onMounted } from 'vue'
 import { employeeService } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { siteText, siteOptions, msg } from '@/messages/th'
-import StatCard from '@/components/common/StatCard.vue'
+import PageHead from '@/components/common/PageHead.vue'
 
 const toast = useToast()
 const all = ref([])
@@ -67,10 +69,10 @@ const rows = computed(() => all.value.filter(r =>
 const dirtyCount = computed(() => all.value.filter(r => r.dirty).length)
 const sum = site => all.value.filter(r => (site ? r.site === site : !r.site)).reduce((a, r) => a + r.empCount, 0)
 const summary = computed(() => [
-  { label: 'โรงงาน', value: sum('FAC'), hint: 'คน (ตามแผนก)', icon: 'mdi-factory', tone: 'sky' },
-  { label: 'สำนักงานใหญ่', value: sum('HQ'), hint: 'คน (ตามแผนก)', icon: 'mdi-office-building-outline', tone: 'blue' },
+  { label: 'โรงงาน', value: sum('FAC'), hint: 'คน', icon: 'mdi-factory', tone: 'mint' },
+  { label: 'สำนักงานใหญ่', value: sum('HQ'), hint: 'คน', icon: 'mdi-office-building-outline', tone: 'sky' },
   { label: 'ไม่เข้าร่วม', value: sum('NONE'), hint: 'คน', icon: 'mdi-account-off-outline', tone: 'gold' },
-  { label: 'ยังไม่จัด', value: sum(null), hint: `${all.value.filter(r => !r.site).length} แผนก`, icon: 'mdi-help-circle-outline', tone: 'green' }
+  { label: 'ยังไม่จัด', value: sum(null), hint: `คน · ${all.value.filter(r => !r.site).length} แผนก`, icon: 'mdi-help-circle-outline', tone: 'rose' }
 ])
 
 async function load() {
@@ -100,3 +102,9 @@ async function save() {
 
 onMounted(() => load().catch(e => toast.error(e)))
 </script>
+
+<style scoped>
+.tone-rose { --c: #e5484d; --c2: #ff8f8f; --soft: #fde8e8; }
+.lbl { font-size: 13px; font-weight: 600; color: var(--ny-ink); }
+.ny-stat small { font-size: 12px; font-weight: 500; color: var(--ny-muted); letter-spacing: 0; }
+</style>

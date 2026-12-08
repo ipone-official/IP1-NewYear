@@ -103,7 +103,7 @@ onBeforeUnmount(() => clearTimeout(spinTimer))
 
 <style scoped>
 .prize-title { font-family: var(--ny-font-head); font-size: clamp(48px, 6vw, 96px); font-weight: 700; text-align: center; line-height: 1.1; color: var(--ny-navy); text-shadow: 0 0 40px rgba(255, 200, 61, .45); }
-.spin-box { background: rgba(255,255,255,.85); border: 2px solid rgba(255, 200, 61, .6); color: var(--ny-navy); backdrop-filter: blur(10px); border-radius: 36px; padding: 56px 80px; text-align: center; min-width: 60vw; box-shadow: 0 0 0 10px rgba(255, 200, 61, .14), 0 30px 80px -30px rgba(30, 90, 170, .45); }
+.spin-box { background: rgba(255,255,255,.93); border: 2px solid rgba(255, 200, 61, .6); color: var(--ny-navy); border-radius: 36px; padding: 56px 80px; text-align: center; min-width: 60vw; box-shadow: 0 0 0 10px rgba(255, 200, 61, .14), 0 30px 80px -30px rgba(30, 90, 170, .45); }
 .spin-name { font-family: var(--ny-font-head); font-size: clamp(56px, 7vw, 120px); font-weight: 700; line-height: 1.15; }
 .winners { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; width: 100%; max-width: 1600px; }
 .winners.many { max-height: 62vh; overflow-y: auto; padding: 4px; }

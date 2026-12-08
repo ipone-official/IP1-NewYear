@@ -1,30 +1,30 @@
 <template>
   <div>
-    <div class="d-flex align-center mb-4">
-      <h1 class="text-h5 font-weight-bold">งาน</h1>
-      <v-spacer />
-      <v-btn color="primary" prepend-icon="mdi-plus" @click="open()">เพิ่มงาน</v-btn>
+    <PageHead title="งาน" sub="แต่ละงานมีรายชื่อ รางวัล และผลสุ่มแยกกัน เปิดลงทะเบียนเมื่อพร้อมให้เช็คอินและสุ่มรางวัล">
+      <v-btn color="primary" size="small" prepend-icon="mdi-plus" @click="open()">เพิ่มงาน</v-btn>
+    </PageHead>
+
+    <div class="events">
+      <section v-for="e in ev.events" :key="e.eventId" class="ny-panel evt" :class="[e.site === 'FAC' ? 'tone-mint' : 'tone-sky', { cur: e.eventId === ev.eventId }]">
+        <div class="d-flex align-start ga-3">
+          <span class="ny-tile big"><v-icon size="22">{{ e.site === 'FAC' ? 'mdi-factory' : 'mdi-office-building-outline' }}</v-icon></span>
+          <div class="ny-who">
+            <span class="evt-name">{{ e.eventName }}</span>
+            <span class="ny-meta">{{ e.eventCode }} · {{ siteText[e.site] }}<span v-if="e.eventId === ev.eventId"> · กำลังดูงานนี้</span></span>
+          </div>
+          <span class="ny-pill" :class="`ny-st-${statusColor[e.status]}`">{{ eventStatusText[e.status] }}</span>
+        </div>
+        <div class="facts">
+          <span><v-icon size="16">mdi-calendar-blank-outline</v-icon>{{ e.eventDate ? fmtDate(e.eventDate) : 'ยังไม่กำหนดวัน' }}</span>
+          <span><v-icon size="16">mdi-map-marker-outline</v-icon>{{ e.venue || 'ยังไม่ระบุสถานที่' }}</span>
+        </div>
+        <div class="d-flex flex-wrap ga-2 mt-3">
+          <v-btn v-if="e.status !== 'OPEN'" color="success" variant="flat" size="small" prepend-icon="mdi-door-open" @click="setStatus(e, 'OPEN')">เปิดลงทะเบียน</v-btn>
+          <v-btn v-if="e.status === 'OPEN'" color="error" variant="tonal" size="small" prepend-icon="mdi-door-closed" @click="setStatus(e, 'CLOSED')">ปิดงาน</v-btn>
+          <v-btn variant="text" size="small" prepend-icon="mdi-pencil-outline" @click="open(e)">แก้ไข</v-btn>
+        </div>
+      </section>
     </div>
-    <v-row>
-      <v-col v-for="e in ev.events" :key="e.eventId" cols="12" md="6">
-        <v-card class="pa-5">
-          <div class="d-flex align-start">
-            <div>
-              <div class="text-caption text-medium-emphasis">{{ e.eventCode }} · {{ siteText[e.site] }}</div>
-              <div class="text-h6 font-weight-bold">{{ e.eventName }}</div>
-              <div class="text-body-2">{{ fmtDate(e.eventDate) }}<span v-if="e.venue"> · {{ e.venue }}</span></div>
-            </div>
-            <v-spacer />
-            <v-chip :color="statusColor[e.status]" variant="flat" size="small">{{ eventStatusText[e.status] }}</v-chip>
-          </div>
-          <div class="d-flex flex-wrap ga-2 mt-4">
-            <v-btn v-if="e.status !== 'OPEN'" color="success" variant="tonal" size="small" @click="setStatus(e, 'OPEN')">เปิดลงทะเบียน</v-btn>
-            <v-btn v-if="e.status === 'OPEN'" color="error" variant="tonal" size="small" @click="setStatus(e, 'CLOSED')">ปิดงาน</v-btn>
-            <v-btn variant="text" size="small" prepend-icon="mdi-pencil" @click="open(e)">แก้ไข</v-btn>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
 
     <v-dialog v-model="dlg.show" max-width="480">
       <v-card class="pa-5">
@@ -58,6 +58,7 @@ import { useToast } from '@/composables/useToast'
 import { siteText, siteOptions, eventStatusText, eventStatusOptions, msg } from '@/messages/th'
 import { fmtDate } from '@/utils/format'
 import DateField from '@/components/common/DateField.vue'
+import PageHead from '@/components/common/PageHead.vue'
 
 const ev = useEventStore()
 const toast = useToast()
@@ -93,3 +94,14 @@ async function setStatus(e, status) {
   } catch (err) { toast.error(err) }
 }
 </script>
+
+<style scoped>
+.events { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.evt { border-left: 4px solid var(--c); }
+.evt.cur { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c2) 45%, transparent), var(--ny-shadow); }
+.ny-tile.big { width: 40px; height: 40px; border-radius: 12px; }
+.evt-name { font-size: 16px; font-weight: 700; line-height: 1.45; padding-block: 1px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; padding: 8px 12px; border-radius: 12px; background: var(--soft); font-size: 13.5px; }
+.facts span { display: inline-flex; align-items: center; gap: 6px; }
+.facts .v-icon { color: var(--c); }
+</style>
