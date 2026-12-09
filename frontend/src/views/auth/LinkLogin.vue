@@ -8,7 +8,7 @@
       <v-card v-else class="pa-6" max-width="360">
         <v-icon color="error" size="40">mdi-link-variant-off</v-icon>
         <div class="text-h6 mt-2">{{ error }}</div>
-        <v-btn class="mt-4" color="primary" to="/login">เข้าสู่ระบบด้วย AD</v-btn>
+        <v-btn class="mt-4" color="primary" to="/login">เข้าสู่ระบบด้วยรหัสพนักงาน</v-btn>
       </v-card>
     </div>
   </v-main>

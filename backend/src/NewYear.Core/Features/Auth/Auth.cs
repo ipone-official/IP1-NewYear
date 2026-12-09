@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
 using NewYear.Core.Common;
 using NewYear.Core.Features.Draw;
 using NewYear.Core.Features.Employee;
@@ -7,6 +8,7 @@ using NewYear.Core.Features.Qr;
 
 namespace NewYear.Core.Features.Auth;
 
+/// <summary>Username = รหัสพนักงาน, Password = เลขบัตรประชาชน 13 หลัก หรือเบอร์โทรศัพท์</summary>
 public sealed record LoginRequest([Required] string Username, [Required] string Password);
 public sealed record LinkRequest([Required] string Token);
 public sealed record DevLoginRequest([Required] string Username);
@@ -14,14 +16,20 @@ public sealed record DevLoginRequest([Required] string Username);
 public sealed record AuthUser(string UserName, string? EmpCode, string FullName, string? Department, IReadOnlyList<string> Roles);
 public sealed record LoginResult(string Token, AuthUser User);
 
-public interface IAdAuthenticator
+/// <summary>แปลงเลขบัตรประชาชนเป็น HMAC (กุญแจลับอยู่ที่ API) ฐานข้อมูลไม่เคยเห็นเลขจริง</summary>
+public interface ICitizenHasher
 {
-    /// <summary>ตรวจรหัสผ่านกับ AD คืนค่า sAMAccountName ที่ถูกต้อง หรือ null ถ้าผิด</summary>
-    Task<AdIdentity?> ValidateAsync(string username, string password, CancellationToken ct);
+    byte[] Hash(string citizenId);
 }
 
-/// <summary>ผู้ใช้ AD ที่ผ่านการตรวจรหัสแล้ว (EmpCode จาก AD ถ้ามี ใช้หาพนักงานเมื่อหาด้วยชื่อบัญชีไม่เจอ)</summary>
-public sealed record AdIdentity(string Sam, string? EmpCode);
+/// <summary>จำกัดการเดารหัสผ่าน: ผิดหลายครั้งติดกันจะถูกล็อกชั่วคราว</summary>
+public interface ILoginThrottle
+{
+    /// <summary>คืนจำนวนนาทีที่ต้องรอ ถ้ายังถูกล็อกอยู่</summary>
+    int? LockedMinutes(string key);
+    void Fail(string key);
+    void Reset(string key);
+}
 
 public interface ITokenService
 {
@@ -34,18 +42,89 @@ public interface IMailSender
     Task SendAsync(string to, string subject, string html, CancellationToken ct);
 }
 
-public sealed class AuthService(IAdAuthenticator ad, IEmployeeRepository employees, ITokenService tokens, IQrTokenService qr)
+/// <summary>ส่ง SMS (ThaiBulkSMS) คืนเครดิตคงเหลือถ้าผู้ให้บริการบอกมา</summary>
+public interface ISmsSender
 {
-    public async Task<LoginResult> LoginAdAsync(LoginRequest r, CancellationToken ct)
-    {
-        var username = r.Username.Trim();
-        if (username.Contains('\\')) username = username[(username.IndexOf('\\') + 1)..];
-        if (username.Contains('@')) username = username[..username.IndexOf('@')];
+    bool IsConfigured { get; }
+    Task<decimal?> SendAsync(string msisdn, string message, CancellationToken ct);
+}
 
-        var id = await ad.ValidateAsync(username, r.Password, ct) ?? throw new AppException("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", 401);
-        var u = await employees.LoginAsync(id.Sam, null, ct)
-            ?? (id.EmpCode is null ? null : await employees.LoginAsync(null, id.EmpCode, ct))
-            ?? throw new AppException("ไม่พบข้อมูลพนักงานของบัญชีนี้ในระบบงานปีใหม่", 403);
+/// <summary>ข้อความ SMS บัตรเข้างาน: แม่แบบตั้งที่ Sms:Message ใช้ {link} และ {name} ได้</summary>
+public static class SmsText
+{
+    public const string DefaultTemplate = "บัตรเข้างานปีใหม่ I.P. One: {link}";
+
+    public static string Build(string? template, string name, string link) =>
+        (string.IsNullOrWhiteSpace(template) ? DefaultTemplate : template).Replace("{name}", name).Replace("{link}", link);
+
+    /// <summary>จำนวนข้อความ (เครดิต) ต่อ 1 คน: อังกฤษล้วน 160/153 ตัวอักษร, มีภาษาไทย 70/67</summary>
+    public static int Segments(string text)
+    {
+        var unicode = text.Any(c => c > 127);
+        int single = unicode ? 70 : 160, multi = unicode ? 67 : 153;
+        return text.Length <= single ? 1 : (int)Math.Ceiling(text.Length / (double)multi);
+    }
+}
+
+public static class Channels
+{
+    public const string Email = "EMAIL";
+    public const string Sms = "SMS";
+    public static string Norm(string? c) => string.Equals(c, Sms, StringComparison.OrdinalIgnoreCase) ? Sms : Email;
+}
+
+public static class Identity
+{
+    public static string Digits(string? s) => new((s ?? "").Where(char.IsAsciiDigit).ToArray());
+
+    /// <summary>เลขบัตรประชาชนไทย 13 หลัก ตรวจหลักสุดท้ายด้วย mod 11</summary>
+    public static bool IsCitizenId(string digits)
+    {
+        if (digits.Length != 13) return false;
+        var sum = 0;
+        for (var i = 0; i < 12; i++) sum += (digits[i] - '0') * (13 - i);
+        return (11 - sum % 11) % 10 == digits[12] - '0';
+    }
+
+    /// <summary>เบอร์มือถือเป็นรูปแบบ 0xxxxxxxxx (แปลง +66 / 66 ข้างหน้าเป็น 0)</summary>
+    public static string Phone(string? s)
+    {
+        var d = Digits(s);
+        if (d.StartsWith("66") && d.Length == 11) d = "0" + d[2..];
+        if (d.Length == 9 && d[0] != '0') d = "0" + d;  // Excel ตัด 0 ข้างหน้า
+        return d;
+    }
+
+    public static string EmpCode(string? s)
+    {
+        var t = (s ?? "").Trim();
+        return t.Length is > 0 and < 6 && t.All(char.IsAsciiDigit) ? t.PadLeft(6, '0') : t.ToUpperInvariant();
+    }
+}
+
+public sealed class AuthService(IEmployeeRepository employees, ITokenService tokens, IQrTokenService qr, ICitizenHasher citizen, ILoginThrottle throttle)
+{
+    private const string Wrong = "รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง";
+
+    public async Task<LoginResult> LoginAsync(LoginRequest r, CancellationToken ct)
+    {
+        var empCode = Identity.EmpCode(r.Username);
+        var key = "login:" + empCode;
+        if (throttle.LockedMinutes(key) is { } wait)
+            throw new AppException($"ใส่รหัสผิดหลายครั้ง กรุณารอ {wait} นาทีแล้วลองใหม่", 429);
+
+        var u = await employees.LoginAsync(empCode, ct);
+        var pw = Identity.Digits(r.Password);
+        var ok = u is not null && pw.Length >= 9 && (
+            (pw.Length == 13 && u.CitizenHash is { Length: > 0 } h && CryptographicOperations.FixedTimeEquals(h, citizen.Hash(pw))) ||
+            (!string.IsNullOrEmpty(u.Phone) && Identity.Phone(u.Phone) == Identity.Phone(pw)));
+        if (!ok)
+        {
+            throttle.Fail(key);
+            throw new AppException(Wrong, 401);
+        }
+        throttle.Reset(key);
+        if (!u!.IsActive && u.Role is null) throw new AppException("บัญชีนี้ถูกปิดไม่ให้เข้าร่วมงาน กรุณาติดต่อ HR", 403);
         return Issue(u);
     }
 
@@ -53,8 +132,8 @@ public sealed class AuthService(IAdAuthenticator ad, IEmployeeRepository employe
     {
         var t = qr.Read(r.Token.Trim());
         if (t?.Kind != 'L') throw new AppException("ลิงก์ไม่ถูกต้อง", 401);
-        if (t.Number < DateTimeOffset.UtcNow.ToUnixTimeSeconds()) throw new AppException("ลิงก์หมดอายุแล้ว กรุณา Login ด้วย AD", 401);
-        var u = await employees.LoginAsync(null, t.Value, ct) ?? throw new AppException("ไม่พบข้อมูลพนักงาน", 403);
+        if (t.Number < DateTimeOffset.UtcNow.ToUnixTimeSeconds()) throw new AppException("ลิงก์หมดอายุแล้ว กรุณาเข้าสู่ระบบด้วยรหัสพนักงาน", 401);
+        var u = await employees.LoginAsync(t.Value, ct) ?? throw new AppException("ไม่พบข้อมูลพนักงาน", 403);
         // ลิงก์ส่วนตัวให้สิทธิ์แค่พนักงาน ไม่ให้สิทธิ์แอดมิน/staff
         u.Role = null;
         return Issue(u);
@@ -62,21 +141,17 @@ public sealed class AuthService(IAdAuthenticator ad, IEmployeeRepository employe
 
     public async Task<LoginResult> LoginDevAsync(DevLoginRequest r, CancellationToken ct)
     {
-        var key = r.Username.Trim();
-        var u = await employees.LoginAsync(key, null, ct) ?? await employees.LoginAsync(null, key, ct)
-                ?? throw new AppException("ไม่พบผู้ใช้", 404);
+        var u = await employees.LoginAsync(Identity.EmpCode(r.Username), ct) ?? throw new AppException("ไม่พบผู้ใช้", 404);
         return Issue(u);
     }
 
     private LoginResult Issue(LoginUser u)
     {
-        var roles = new List<string>();
-        if (u.EmpCode is not null) roles.Add(Roles.Employee);
+        var roles = new List<string> { Roles.Employee };
         if (u.Role == Roles.Admin) roles.AddRange([Roles.Staff, Roles.Admin]);
         else if (u.Role == Roles.Staff) roles.Add(Roles.Staff);
-        if (roles.Count == 0) throw new AppException("บัญชีนี้ไม่มีสิทธิ์ใช้งาน", 403);
 
-        var user = new AuthUser(u.SamAccount ?? u.EmpCode!, u.EmpCode, u.FullName, u.Department, roles);
+        var user = new AuthUser(u.EmpCode, u.EmpCode, u.FullName, u.Department, roles);
         return new LoginResult(tokens.Create(user), user);
     }
 }
@@ -94,10 +169,28 @@ public sealed class MeService(IEmployeeRepository employees, DrawService draws, 
     }
 }
 
-public sealed class LinkService(IEmployeeRepository employees, IEventRepository events, IQrTokenService qr, IMailSender mail)
+public sealed class LinkService(IEmployeeRepository employees, IEventRepository events, IQrTokenService qr, IMailSender mail, ISmsSender sms)
 {
     public string BuildLink(string empCode, string publicUrl, int days) =>
         $"{publicUrl.TrimEnd('/')}/link?t={Uri.EscapeDataString(qr.MagicLinkToken(empCode, DateTimeOffset.UtcNow.AddDays(days)))}";
+
+    public string BuildShortLink(string empCode, string publicUrl, int days) =>
+        $"{publicUrl.TrimEnd('/')}/link?t={qr.ShortLinkToken(empCode, DateTimeOffset.UtcNow.AddDays(days))}";
+
+    public string SmsMessage(string? template, EmployeeRow e, string publicUrl, int days) =>
+        SmsText.Build(template, e.FullName, BuildShortLink(e.EmpCode, publicUrl, days));
+
+    /// <summary>ส่งลิงก์ทาง SMS คนเดียว (ส่งทันที)</summary>
+    public async Task<(string Phone, int Segments, decimal? Credit)> SendSmsAsync(string empCode, string? template, string publicUrl, int days, CancellationToken ct)
+    {
+        if (!sms.IsConfigured) throw new AppException("ยังไม่ได้ตั้งค่าการส่ง SMS (Sms) ใน appsettings");
+        var e = (await employees.ListAsync(new EmployeeQuery(empCode, null, null, null, null, null, 1, 50), ct))
+                .FirstOrDefault(x => x.EmpCode == empCode) ?? throw new AppException("ไม่พบพนักงาน", 404);
+        if (string.IsNullOrWhiteSpace(e.Phone)) throw new AppException("พนักงานคนนี้ไม่มีเบอร์โทรในระบบ");
+        var text = SmsMessage(template, e, publicUrl, days);
+        try { return (e.Phone, SmsText.Segments(text), await sms.SendAsync(e.Phone, text, ct)); }
+        catch (Exception ex) when (ex is not AppException && !ct.IsCancellationRequested) { throw new AppException($"ส่ง SMS ไม่สำเร็จ: {ex.Message}"); }
+    }
 
     /// <summary>ตัวอย่างอีเมลของพนักงานคนหนึ่ง (ไม่ส่งจริง)</summary>
     public async Task<string> PreviewAsync(string empCode, string publicUrl, int days, CancellationToken ct)

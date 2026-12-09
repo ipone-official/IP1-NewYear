@@ -38,7 +38,7 @@
 import { ref } from 'vue'
 import { useEventStore } from '@/stores/event'
 import { checkinService } from '@/services/api'
-import { fmtTime } from '@/utils/format'
+import { fmtTime, codeDept } from '@/utils/format'
 import { beep } from '@/utils/beep'
 import QrScanner from '@/components/common/QrScanner.vue'
 import ScanResult from '@/components/common/ScanResult.vue'
@@ -59,13 +59,15 @@ function show(r) {
   history.value = [{ ...r, time: fmtTime(new Date()) }, ...history.value].slice(0, 8)
 }
 
+const giftLine = r => r.giftName ? `ของขวัญ: ${r.giftName}` : r.giftRight ? 'ได้สิทธิ์ลุ้นของขวัญ ให้กดลุ้นในมือถือ (ไม่มีมือถือ: สแกนที่จุดแจกของ ระบบสุ่มให้)' : ''
+
 async function run(call) {
   busy.value = true
   try {
     const r = (await call()).data
     show(r.alreadyCheckedIn
-      ? { kind: 'warn', title: `เช็คอินไปแล้วเมื่อ ${fmtTime(r.checkinAt)} น.`, name: r.fullName, sub: `${r.empCode} · ${r.department || ''}`, extra: r.giftName ? `ของขวัญ: ${r.giftName}` : '' }
-      : { kind: 'ok', title: 'เช็คอินสำเร็จ', name: r.fullName, sub: `${r.empCode} · ${r.department || ''}`, extra: r.giftName ? `ของขวัญ: ${r.giftName}` : '' })
+      ? { kind: 'warn', title: `เช็คอินไปแล้วเมื่อ ${fmtTime(r.checkinAt)} น.`, name: r.fullName, sub: codeDept(r.empCode, r.department), extra: giftLine(r) }
+      : { kind: 'ok', title: 'เช็คอินสำเร็จ', name: r.fullName, sub: codeDept(r.empCode, r.department), extra: giftLine(r) })
   } catch (e) {
     show({ kind: 'error', title: 'เช็คอินไม่ได้', message: e.message })
   } finally { busy.value = false }

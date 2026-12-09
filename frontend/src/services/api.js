@@ -10,7 +10,8 @@ export const authService = {
 
 export const meService = {
   get: () => http.get('/api/me'),
-  selfCheckin: token => http.post('/api/me/checkin', { token })
+  selfCheckin: token => http.post('/api/me/checkin', { token }),
+  giftSpin: eventId => http.post('/api/me/gift-spin', { eventId })
 }
 
 export const eventService = {
@@ -28,15 +29,13 @@ export const employeeService = {
   create: body => http.post('/api/employees', body),
   update: (empCode, body) => http.put(`/api/employees/${empCode}`, body),
   saveSites: items => http.put('/api/employees/sites', items),
-  sync: () => http.post('/api/employees/sync'),
+  import: rows => http.post('/api/employees/import', rows),
   link: empCode => http.get(`/api/employees/${empCode}/link`),
-  sendLinks: body => http.post('/api/employees/send-links', body),
-  departments: () => http.get('/api/departments'),
-  saveDepartments: items => http.put('/api/departments', items)
+  sendLinks: body => http.post('/api/employees/send-links', body)
 }
 
 export const checkinService = {
-  scan: (eventId, code) => http.post('/api/checkin/scan', { eventId, code }),
+  scan: (eventId, code, kiosk = false) => http.post('/api/checkin/scan', { eventId, code, kiosk }),
   manual: (eventId, empCode) => http.post('/api/checkin/manual', { eventId, empCode }),
   cancel: (eventId, empCode) => http.delete(`/api/checkin/${eventId}/${empCode}`)
 }
@@ -77,7 +76,8 @@ export const adminService = {
 }
 
 export const mailService = {
-  start: site => http.post('/api/mail-batches', { site }),
-  latest: site => http.get('/api/mail-batches/latest', { params: { site } }),
+  start: (site, channel = 'EMAIL') => http.post('/api/mail-batches', { site, channel }),
+  latest: (site, channel = 'EMAIL') => http.get('/api/mail-batches/latest', { params: { site, channel } }),
+  smsPreview: () => http.get('/api/sms/preview'),
   act: (batchId, action) => http.post(`/api/mail-batches/${batchId}/${action}`)
 }

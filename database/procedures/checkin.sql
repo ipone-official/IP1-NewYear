@@ -1,4 +1,17 @@
--- Checkin (เช็คอิน) + แจกของขวัญชุด A/B อัตโนมัติตอนเช็คอิน
+-- Checkin (เช็คอิน) + สิทธิ์สุ่มของขวัญชุด A/B (พนักงานกดสุ่มเองหลังเช็คอิน)
+
+-- จำนวนของขวัญชุด A/B ที่ยังเหลือให้สุ่มในงานนี้
+IF OBJECT_ID('dbo.fn_GiftLeft','FN') IS NOT NULL DROP FUNCTION dbo.fn_GiftLeft;
+GO
+CREATE FUNCTION dbo.fn_GiftLeft (@EventId int) RETURNS int
+AS
+BEGIN
+    RETURN ISNULL((
+        SELECT SUM(CASE WHEN x.Remain > 0 THEN x.Remain ELSE 0 END)
+        FROM (SELECT p.Qty - (SELECT COUNT(*) FROM dbo.T_Draw d WHERE d.PrizeId = p.PrizeId AND d.Status <> N'VOID') AS Remain
+              FROM dbo.M_Prize p WHERE p.EventId = @EventId AND p.PrizeType = N'GIFT' AND p.IsActive = 1) x), 0);
+END
+GO
 
 -- ภายใน: สุ่มชุดของขวัญให้ 1 คน ถ่วงน้ำหนักตามจำนวนที่เหลือของแต่ละชุด (เรียกภายใน transaction)
 IF OBJECT_ID('dbo.sp_create_DrawGiftOne','P') IS NOT NULL DROP PROCEDURE dbo.sp_create_DrawGiftOne;
@@ -99,7 +112,11 @@ BEGIN
             VALUES (@EventId, N'CHECKIN', @EmpCode, @Method, @CreatedBy);
         END
 
-        EXEC dbo.sp_create_DrawGiftOne @EventId, @EmpCode, @CreatedBy, @GiftName OUTPUT, @Assigned OUTPUT;
+        -- ไม่แจกของขวัญตอนเช็คอินแล้ว: เช็คอินได้ "สิทธิ์" แล้วพนักงานกดสุ่มเองที่มือถือ (sp_create_GiftSpin)
+        SET @Assigned = 0;
+        SELECT TOP 1 @GiftName = p.PrizeName
+        FROM dbo.T_Draw d JOIN dbo.M_Prize p ON p.PrizeId = d.PrizeId
+        WHERE d.EventId = @EventId AND d.EmpCode = @EmpCode AND d.Status <> N'VOID' AND p.PrizeType = N'GIFT';
         COMMIT;
     END TRY
     BEGIN CATCH
@@ -109,7 +126,48 @@ BEGIN
 
     SELECT @EmpCode AS EmpCode, @FullName AS FullName, @Department AS Department,
            @CheckinAt AS CheckinAt, @Method AS Method, @Already AS AlreadyCheckedIn,
-           @GiftName AS GiftName, @Assigned AS GiftAssigned;
+           @GiftName AS GiftName, @Assigned AS GiftAssigned,
+           CAST(CASE WHEN @GiftName IS NULL AND dbo.fn_GiftLeft(@EventId) > 0 THEN 1 ELSE 0 END AS bit) AS GiftRight;
+END
+GO
+
+-- กดสุ่มของขวัญชุด A/B (พนักงานกดเองที่มือถือ หรือเจ้าหน้าที่สแกนที่จุดแจกของแทน)
+-- Result: OK = สุ่มได้แล้ว, ALREADY = เคยสุ่มไปแล้ว, NOT_IN = ยังไม่ได้เช็คอินงานนี้, EMPTY = ของหมด/ยังไม่ได้ตั้ง
+IF OBJECT_ID('dbo.sp_create_GiftSpin','P') IS NOT NULL DROP PROCEDURE dbo.sp_create_GiftSpin;
+GO
+CREATE PROCEDURE dbo.sp_create_GiftSpin
+    @EventId   int,
+    @EmpCode   nvarchar(10),
+    @CreatedBy nvarchar(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    DECLARE @Result nvarchar(10), @GiftName nvarchar(200), @Assigned bit = 0;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.T_Checkin WHERE EventId = @EventId AND EmpCode = @EmpCode AND IsActive = 1)
+        SET @Result = N'NOT_IN';
+    ELSE
+    BEGIN
+        BEGIN TRY
+            BEGIN TRAN;
+            EXEC dbo.sp_create_DrawGiftOne @EventId, @EmpCode, @CreatedBy, @GiftName OUTPUT, @Assigned OUTPUT;
+            IF @Assigned = 1
+                INSERT INTO dbo.T_AuditLog (EventId, Action, RefKey, Detail, ActionBy)
+                VALUES (@EventId, N'GIFT_SPIN', @EmpCode, @GiftName, @CreatedBy);
+            COMMIT;
+        END TRY
+        BEGIN CATCH
+            IF @@TRANCOUNT > 0 ROLLBACK;
+            THROW;
+        END CATCH
+        SET @Result = CASE WHEN @Assigned = 1 THEN N'OK' WHEN @GiftName IS NOT NULL THEN N'ALREADY' ELSE N'EMPTY' END;
+    END
+
+    SELECT @Result AS Result, @EmpCode AS EmpCode, e.FullName, @GiftName AS GiftName,
+           (SELECT TOP 1 d.DrawId FROM dbo.T_Draw d JOIN dbo.M_Prize p ON p.PrizeId = d.PrizeId
+            WHERE d.EventId = @EventId AND d.EmpCode = @EmpCode AND d.Status <> N'VOID' AND p.PrizeType = N'GIFT') AS DrawId
+    FROM dbo.M_Employee e WHERE e.EmpCode = @EmpCode;
 END
 GO
 

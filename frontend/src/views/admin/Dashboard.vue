@@ -12,6 +12,7 @@
         <div class="d-flex flex-wrap ga-2 mt-5">
           <v-btn variant="flat" color="primary" prepend-icon="mdi-monitor" :href="`${base}screen/${id}/live`" target="_blank">จอยอดคนเข้างาน</v-btn>
           <v-btn variant="tonal" color="primary" prepend-icon="mdi-qrcode" :href="`${base}screen/${id}/qr`" target="_blank">จอ QR เช็คอิน</v-btn>
+          <v-btn variant="tonal" color="primary" prepend-icon="mdi-cellphone-nfc" :href="`${base}screen/${id}/kiosk`" target="_blank">ตู้เช็คอิน (ต่อเครื่องสแกน)</v-btn>
           <v-btn variant="flat" color="sun" prepend-icon="mdi-dice-multiple" :href="`${base}screen/${id}/draw`" target="_blank">จอสุ่มรางวัล</v-btn>
         </div>
       </div>
@@ -43,7 +44,7 @@
     </v-row>
 
     <v-row v-if="data" dense class="mt-2">
-      <v-col cols="12" lg="7">
+      <v-col v-if="hasDepts" cols="12" lg="7">
         <section class="ny-panel">
           <div class="d-flex align-center ga-3 mb-2">
             <div class="ny-panel-title mb-0"><v-icon size="18" color="primary">mdi-sitemap-outline</v-icon>แยกตามแผนก</div>
@@ -63,7 +64,7 @@
           </div>
         </section>
       </v-col>
-      <v-col cols="12" lg="5">
+      <v-col cols="12" :lg="hasDepts ? 5 : 12">
         <section class="ny-panel">
           <div class="ny-panel-title"><v-icon size="18" color="success">mdi-login-variant</v-icon>เข้างานล่าสุด</div>
           <div v-if="!data.recent.length" class="ny-empty big">ยังไม่มีคนเช็คอิน</div>
@@ -100,6 +101,7 @@ const live = ref(false)
 const deptQ = ref('')
 const s = computed(() => data.value.stat)
 const date = computed(() => dateParts(ev.current?.eventDate))
+const hasDepts = computed(() => (data.value?.departments || []).some(d => d.department && d.department !== '(ไม่ระบุแผนก)'))
 const depts = computed(() => (data.value?.departments || []).filter(d => !deptQ.value || d.department.toLowerCase().includes(deptQ.value.toLowerCase())))
 
 let timer = null

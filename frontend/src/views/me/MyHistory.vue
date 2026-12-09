@@ -40,7 +40,7 @@ const eventId = computed(() => profile.value.eventId || null)
 useRealtime(eventId, m => {
   const mine = profile.value.empCode
   const hit = m.data?.empCode === mine || m.data?.winners?.some(w => w.empCode === mine)
-  if ((['claim', 'drawVoid', 'draw'].includes(m.type) && hit) || m.type === 'gift' || m.type === 'reconnected') load().catch(() => {})
+  if ((['claim', 'drawVoid', 'draw', 'spin'].includes(m.type) && hit) || m.type === 'gift' || m.type === 'reconnected') load().catch(() => {})
 })
 
 // กลับมาที่หน้านี้ (สลับแอป/ปลดล็อกจอ) ให้ดึงข้อมูลใหม่ เผื่อพลาดข้อความระหว่างจอดับ

@@ -22,10 +22,12 @@
 
         <v-card class="pa-6 pa-sm-8 login-card" rounded="xl">
           <div class="text-h6 font-weight-bold">เข้าสู่ระบบ</div>
-          <div class="text-body-2 text-muted mb-6">ใช้ชื่อผู้ใช้และรหัสผ่านคอมพิวเตอร์ (AD) ของบริษัท</div>
+          <div class="text-body-2 text-muted mb-6">ใช้รหัสพนักงาน กับเลขบัตรประชาชนหรือเบอร์โทรที่ให้ไว้กับ HR</div>
           <v-form @submit.prevent="submit">
-            <v-text-field v-model="username" label="ชื่อผู้ใช้ AD" prepend-inner-icon="mdi-account-outline" autocomplete="username" autofocus class="mb-4" />
-            <v-text-field v-model="password" label="รหัสผ่าน" prepend-inner-icon="mdi-lock-outline" :type="show ? 'text' : 'password'"
+            <v-text-field v-model="username" label="รหัสพนักงาน" placeholder="เช่น 003796" prepend-inner-icon="mdi-badge-account-outline" autocomplete="username"
+              inputmode="numeric" autofocus class="mb-4" />
+            <v-text-field v-model="password" label="เลขบัตรประชาชน หรือเบอร์โทร" hint="เลข 13 หลัก หรือเบอร์มือถือ 10 หลัก ไม่ต้องใส่ขีด" persistent-hint
+              inputmode="numeric" prepend-inner-icon="mdi-lock-outline" :type="show ? 'text' : 'password'"
               :append-inner-icon="show ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" autocomplete="current-password" class="mb-5"
               @click:append-inner="show = !show" />
             <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4">{{ error }}</v-alert>
@@ -33,14 +35,14 @@
           </v-form>
           <div class="hint mt-6">
             <v-icon size="18" color="primary">mdi-information-outline</v-icon>
-            <span>ไม่มีบัญชี AD? เปิดลิงก์ส่วนตัวที่ส่งไปทางอีเมล หรือแจ้งเจ้าหน้าที่หน้างานให้เช็คอินด้วยชื่อ</span>
+            <span>เข้าไม่ได้? เปิดลิงก์บัตรที่ส่งไปทางอีเมลหรือ SMS ติดต่อ HR เพื่อตรวจข้อมูล หรือแจ้งเจ้าหน้าที่หน้างานให้เช็คอินด้วยชื่อ</span>
           </div>
 
           <template v-if="devLogin">
             <v-divider class="my-5" />
-            <div class="text-caption text-muted mb-2">โหมดทดสอบ (เฉพาะเครื่องพัฒนา): ใส่ชื่อ AD หรือรหัสพนักงาน</div>
+            <div class="text-caption text-muted mb-2">โหมดทดสอบ (เฉพาะเครื่องพัฒนา): ใส่รหัสพนักงาน</div>
             <div class="d-flex ga-2">
-              <v-text-field v-model="devUser" density="compact" placeholder="เช่น piyapong.s หรือ 003796" />
+              <v-text-field v-model="devUser" density="compact" placeholder="เช่น 003796" />
               <v-btn variant="tonal" color="primary" :disabled="!devUser" @click="dev">เข้า</v-btn>
             </div>
           </template>

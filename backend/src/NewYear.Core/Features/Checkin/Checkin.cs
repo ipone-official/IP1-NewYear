@@ -9,6 +9,7 @@ public static class CheckinMethods
     public const string Scan = "SCAN";
     public const string Self = "SELF";
     public const string Manual = "MANUAL";
+    public const string Kiosk = "KIOSK";
 }
 
 public sealed class CheckinResult
@@ -21,9 +22,12 @@ public sealed class CheckinResult
     public bool AlreadyCheckedIn { get; set; }
     public string? GiftName { get; set; }
     public bool GiftAssigned { get; set; }
+    /// <summary>มีสิทธิ์กดสุ่มของขวัญ (ยังไม่ได้สุ่ม และของยังเหลือ)</summary>
+    public bool GiftRight { get; set; }
 }
 
-public sealed record ScanRequest(int EventId, string Code);
+/// <summary>Kiosk = สแกนจากเครื่องสแกนที่ตู้หน้างาน (บันทึกวิธีเช็คอินเป็น KIOSK)</summary>
+public sealed record ScanRequest(int EventId, string Code, bool Kiosk = false);
 public sealed record ManualRequest(int EventId, string EmpCode);
 public sealed record SelfRequest(string Token);
 
@@ -42,7 +46,7 @@ public sealed class CheckinService(ICheckinRepository repo, IEventRepository eve
     {
         var t = qr.Read(r.Code?.Trim());
         if (t?.Kind != 'P') throw new AppException("QR นี้ไม่ใช่ QR ประจำตัวพนักงาน");
-        return DoAsync(r.EventId, t.Value, CheckinMethods.Scan, user, ct);
+        return DoAsync(r.EventId, t.Value, r.Kiosk ? CheckinMethods.Kiosk : CheckinMethods.Scan, user, ct);
     }
 
     /// <summary>Staff ค้นชื่อแล้วกดเช็คอินให้ (คนไม่มีมือถือ)</summary>

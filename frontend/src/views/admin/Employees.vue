@@ -1,17 +1,18 @@
 <template>
   <div>
-    <PageHead title="พนักงาน" sub="รายชื่อจาก AD กำหนดว่าใครไปงานไหน เช็คอินแทน และส่งลิงก์ส่วนตัวทางอีเมล">
-      <v-btn variant="tonal" size="small" prepend-icon="mdi-database-sync" :loading="syncing" @click="sync">ดึงรายชื่อล่าสุดจาก AD</v-btn>
-      <v-btn variant="tonal" size="small" prepend-icon="mdi-file-upload-outline" @click="importDlg = true">Import ฝั่งจากไฟล์</v-btn>
+    <PageHead title="พนักงาน" sub="HR นำเข้าและแก้ไขรายชื่อ กำหนดว่าใครไปงานไหน เช็คอินแทน และส่งบัตรทางอีเมลหรือ SMS">
+      <v-btn variant="tonal" size="small" prepend-icon="mdi-file-upload-outline" @click="importDlg = true">นำเข้าจากไฟล์</v-btn>
       <v-btn variant="tonal" size="small" prepend-icon="mdi-email-fast-outline" @click="sendAll">ส่งลิงก์ทางอีเมล</v-btn>
+      <v-btn variant="tonal" size="small" prepend-icon="mdi-message-text-fast-outline" @click="sendAllSms">ส่งบัตรทาง SMS</v-btn>
       <v-btn variant="tonal" size="small" prepend-icon="mdi-file-excel-outline" @click="exportCsv">Export เช็คอิน</v-btn>
-      <v-btn color="primary" size="small" prepend-icon="mdi-account-plus" @click="addDlg = true">เพิ่มคน</v-btn>
+      <v-btn color="primary" size="small" prepend-icon="mdi-account-plus" @click="openAdd">เพิ่มคน</v-btn>
     </PageHead>
 
     <MailProgress ref="mailBox" :site="ev.current?.site" />
+    <MailProgress ref="smsBox" :site="ev.current?.site" channel="SMS" />
 
     <section class="ny-panel ny-filters mb-3">
-      <v-text-field v-model="f.keyword" label="ค้นชื่อ / รหัส / AD" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="ny-kw" />
+      <v-text-field v-model="f.keyword" label="ค้นชื่อ / รหัส / เบอร์" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="ny-kw" />
       <v-select v-model="f.site" :items="siteFilter" label="ไปงาน" density="compact" hide-details clearable class="ny-sel" />
       <v-select v-model="f.checkedIn" :items="checkFilter" label="เช็คอิน (งานนี้)" density="compact" hide-details clearable class="ny-sel" />
       <v-select v-model="f.isActive" :items="activeFilter" label="สถานะ" density="compact" hide-details clearable class="ny-sel" />
@@ -38,11 +39,15 @@
         :loading="loading" density="comfortable" items-per-page-text="ต่อหน้า" no-data-text="ไม่มีข้อมูล" @update:options="load">
         <template #item.fullName="{ item }">
           <div class="ny-nm" :class="{ 'text-decoration-line-through text-medium-emphasis': !item.isActive }">{{ item.fullName }}</div>
-          <div class="ny-meta">{{ item.empCode }} · {{ item.samAccount || item.source }}<span v-if="!item.inSource" class="text-warning"> · ไม่พบใน AD แล้ว</span></div>
+          <div class="ny-meta">{{ item.empCode }}<span v-if="item.department"> · {{ item.department }}</span></div>
+        </template>
+        <template #item.contact="{ item }">
+          <div class="ny-meta"><v-icon size="14">mdi-phone-outline</v-icon> {{ item.phone || '-' }}</div>
+          <div class="ny-meta"><v-icon size="14">mdi-card-account-details-outline</v-icon> {{ item.citizenLast4 ? 'บัตร ...' + item.citizenLast4 : 'ไม่มีเลขบัตร' }}</div>
+          <div v-if="item.email" class="ny-meta"><v-icon size="14">mdi-email-outline</v-icon> {{ item.email }}</div>
         </template>
         <template #item.site="{ item }">
           <span class="ny-pill" :class="`site-${item.site || 'UNSET'}`">{{ item.site ? siteText[item.site] : 'ยังไม่จัด' }}</span>
-          <div class="ny-meta mt-1">{{ item.siteFrom === 'EMP' ? 'แก้รายคน' : item.siteFrom === 'DEPT' ? 'ตามแผนก' : '' }}</div>
         </template>
         <template #item.checkinAt="{ item }">
           <span v-if="item.checkinAt" class="ny-pill ny-st-success">{{ fmtTime(item.checkinAt) }} · {{ methodText[item.checkinMethod] }}</span>
@@ -52,46 +57,45 @@
           <v-menu>
             <template #activator="{ props }"><v-btn v-bind="props" icon="mdi-dots-vertical" variant="text" size="small" /></template>
             <v-list density="compact">
-              <v-list-item prepend-icon="mdi-pencil" title="แก้ฝั่ง / สถานะ" @click="openEdit(item)" />
+              <v-list-item prepend-icon="mdi-pencil" title="แก้ไขข้อมูล" @click="openEdit(item)" />
               <v-list-item v-if="!item.checkinAt" prepend-icon="mdi-login" title="เช็คอินให้" @click="checkin(item)" />
               <v-list-item v-else prepend-icon="mdi-undo" title="ยกเลิกเช็คอิน" @click="cancelCheckin(item)" />
               <v-list-item prepend-icon="mdi-link-variant" title="คัดลอกลิงก์ส่วนตัว" @click="copyLink(item)" />
               <v-list-item v-if="item.email" prepend-icon="mdi-email-outline" title="ส่งลิงก์ทางอีเมล" @click="sendOne(item)" />
+              <v-list-item v-if="item.phone" prepend-icon="mdi-message-text-outline" title="ส่งบัตรทาง SMS" @click="sendSmsOne(item)" />
             </v-list>
           </v-menu>
         </template>
       </v-data-table-server>
     </section>
 
-    <SiteImportDialog v-model="importDlg" @saved="load" />
+    <EmployeeImportDialog v-model="importDlg" @saved="load" />
 
-    <v-dialog v-model="edit.show" max-width="440">
+    <v-dialog v-model="form.show" max-width="520">
       <v-card class="pa-5">
-        <div class="text-h6">{{ edit.fullName }}</div>
-        <div class="text-body-2 text-medium-emphasis mb-4">{{ edit.empCode }} · {{ edit.department }}</div>
-        <v-select v-model="edit.site" :items="[{ title: 'ตามแผนก', value: null }, ...siteOptions]" label="ไปงาน" class="mb-3" />
-        <v-text-field v-model="edit.note" label="หมายเหตุ" class="mb-3" />
-        <v-switch v-model="edit.isActive" color="primary" label="เข้าร่วมงาน (ปิด = ไม่อยู่ในรายชื่อ เช่น ลาออก)" hide-details />
-        <div class="d-flex justify-end ga-2 mt-4">
-          <v-btn variant="text" @click="edit.show = false">ยกเลิก</v-btn>
-          <v-btn color="primary" :loading="busy" @click="saveEdit">บันทึก</v-btn>
+        <div class="text-h6">{{ form.isNew ? 'เพิ่มพนักงาน' : form.fullName }}</div>
+        <div class="text-body-2 text-medium-emphasis mb-4">
+          {{ form.isNew ? 'ต้องมีเลขบัตรประชาชนหรือเบอร์โทรอย่างน้อยหนึ่งอย่าง พนักงานใช้เป็นรหัสผ่าน' : form.empCode }}
         </div>
-      </v-card>
-    </v-dialog>
-
-    <v-dialog v-model="addDlg" max-width="440">
-      <v-card class="pa-5">
-        <div class="text-h6 mb-1">เพิ่มคนเอง</div>
-        <div class="text-body-2 text-medium-emphasis mb-4">สำหรับแขกหรือคนที่ไม่มีใน AD</div>
-        <v-text-field v-model="add.empCode" label="รหัส (ไม่ซ้ำ เช่น G0001)" class="mb-3" />
-        <v-text-field v-model="add.fullName" label="ชื่อ-นามสกุล" class="mb-3" />
-        <v-text-field v-model="add.department" label="แผนก" class="mb-3" />
-        <v-text-field v-model="add.email" label="อีเมล (ถ้ามี)" class="mb-3" />
-        <v-select v-model="add.site" :items="siteOptions" label="ไปงาน" />
-        <div class="d-flex justify-end ga-2 mt-4">
-          <v-btn variant="text" @click="addDlg = false">ยกเลิก</v-btn>
-          <v-btn color="primary" :disabled="!add.empCode || !add.fullName || !add.site" :loading="busy" @click="saveAdd">เพิ่ม</v-btn>
-        </div>
+        <v-form ref="formRef" @submit.prevent="saveForm">
+          <div class="form-grid">
+            <v-text-field v-if="form.isNew" v-model="form.empCode" label="รหัสพนักงาน" :rules="[req]" />
+            <v-text-field v-model="form.fullName" label="ชื่อ-นามสกุล" :rules="[req]" :class="{ wide: !form.isNew }" />
+            <v-text-field v-model="form.citizenId" label="เลขบัตรประชาชน" inputmode="numeric" maxlength="17"
+              :placeholder="form.citizenLast4 ? 'เว้นว่าง = ใช้เลขเดิม' : ''"
+              :hint="form.citizenLast4 ? `เลขในระบบลงท้าย ${form.citizenLast4}` : 'ระบบเก็บแบบเข้ารหัส ดูเลขเต็มย้อนหลังไม่ได้'" persistent-hint
+              :rules="[citizenRule]" />
+            <v-text-field v-model="form.phone" label="เบอร์โทร" inputmode="tel" placeholder="0xxxxxxxxx" />
+            <v-text-field v-model="form.email" label="อีเมล" type="email" class="wide" />
+            <v-select v-model="form.site" :items="siteOptions" label="ไปงาน" clearable />
+            <v-text-field v-model="form.department" label="แผนก (ไม่บังคับ)" />
+          </div>
+          <v-switch v-if="!form.isNew" v-model="form.isActive" color="primary" label="เข้าร่วมงาน (ปิด = ไม่อยู่ในรายชื่อ เช่น ลาออก)" hide-details />
+          <div class="d-flex justify-end ga-2 mt-4">
+            <v-btn variant="text" @click="form.show = false">ยกเลิก</v-btn>
+            <v-btn type="submit" color="primary" :loading="busy">{{ form.isNew ? 'เพิ่ม' : 'บันทึก' }}</v-btn>
+          </div>
+        </v-form>
       </v-card>
     </v-dialog>
   </div>
@@ -99,7 +103,7 @@
 
 <script setup>
 import { ref, reactive, watch, computed } from 'vue'
-import SiteImportDialog from '@/components/employee/SiteImportDialog.vue'
+import EmployeeImportDialog from '@/components/employee/EmployeeImportDialog.vue'
 import { useEventStore } from '@/stores/event'
 import { employeeService, checkinService, adminService, mailService } from '@/services/api'
 import { swal } from '@/composables/useSwal'
@@ -108,6 +112,7 @@ import MailProgress from '@/components/employee/MailProgress.vue'
 import PageHead from '@/components/common/PageHead.vue'
 import { siteText, siteOptions, methodText, msg } from '@/messages/th'
 import { fmtTime } from '@/utils/format'
+import { isCitizenId } from '@/utils/employeeImport'
 
 const ev = useEventStore()
 const toast = useToast()
@@ -117,29 +122,28 @@ const checkFilter = [{ title: 'เช็คอินแล้ว', value: true }
 const activeFilter = [{ title: 'เข้าร่วม', value: true }, { title: 'ปิดแล้ว', value: false }]
 const headers = [
   { title: 'พนักงาน', key: 'fullName', sortable: false },
-  { title: 'แผนก', key: 'department', sortable: false },
+  { title: 'ติดต่อ / รหัสผ่าน', key: 'contact', sortable: false },
   { title: 'ไปงาน', key: 'site', sortable: false },
   { title: 'เช็คอิน (งานนี้)', key: 'checkinAt', sortable: false },
   { title: '', key: 'actions', sortable: false, align: 'end' }
 ]
 const items = ref([])
 const mailBox = ref(null)
+const smsBox = ref(null)
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(25)
 const loading = ref(false)
-const syncing = ref(false)
 const busy = ref(false)
-const edit = reactive({ show: false })
-const addDlg = ref(false)
+const form = reactive({ show: false })
+const formRef = ref(null)
 const importDlg = ref(false)
 const selected = ref([])
 const bulkBusy = ref('')
 const bulkOptions = [
   { title: 'โรงงาน', value: 'FAC', color: 'sky' },
   { title: 'สำนักงานใหญ่', value: 'HQ', color: 'primary' },
-  { title: 'ไม่เข้าร่วม', value: 'NONE', color: 'grey' },
-  { title: 'ตามแผนก', value: 'DEPT', color: 'blue-grey' }
+  { title: 'ไม่เข้าร่วม', value: 'NONE', color: 'grey' }
 ]
 const hasFilter = computed(() => !!(f.keyword || f.site || f.checkedIn !== null || f.isActive !== null))
 
@@ -160,7 +164,6 @@ async function bulkFiltered(o) {
     await bulkSet(all.map(e => e.empCode), o.value)
   } catch (e) { toast.error(e) }
 }
-const add = reactive({ empCode: '', fullName: '', department: '', email: '', site: null })
 
 async function load() {
   loading.value = true
@@ -173,33 +176,27 @@ async function load() {
 let t = null
 watch(f, () => { clearTimeout(t); t = setTimeout(() => { page.value = 1; load() }, 400) })
 
-async function sync() {
-  syncing.value = true
-  try {
-    const r = (await employeeService.sync()).data
-    toast.ok(`ดึงแล้ว ${r.sourceCount} คน · ใหม่ ${r.inserted} · หายจาก AD ${r.missing}`)
-    load()
-  } catch (e) { toast.error(e) } finally { syncing.value = false }
+const req = v => !!String(v ?? '').trim() || 'ต้องกรอก'
+const citizenRule = v => {
+  const d = String(v ?? '').replace(/\D/g, '')
+  return !d || isCitizenId(d) || 'เลขบัตรไม่ถูกต้อง (ต้องเป็นเลข 13 หลักที่ถูกต้อง)'
 }
 
-const openEdit = e => Object.assign(edit, { show: true, ...e, site: e.siteFrom === 'EMP' ? e.site : null, note: e.siteNote || '' })
+const blank = { empCode: '', fullName: '', citizenId: '', citizenLast4: null, phone: '', email: '', department: '', site: null, isActive: true }
+const openAdd = () => Object.assign(form, blank, { show: true, isNew: true, site: ev.current?.site || null })
+const openEdit = e => Object.assign(form, blank, e, { show: true, isNew: false, citizenId: '' })
 
-async function saveEdit() {
+async function saveForm() {
+  if (!(await formRef.value.validate()).valid) return
   busy.value = true
   try {
-    await employeeService.update(edit.empCode, { isActive: edit.isActive, site: edit.site, note: edit.note })
-    edit.show = false
-    toast.ok(msg.saved)
-    load()
-  } catch (e) { toast.error(e) } finally { busy.value = false }
-}
-
-async function saveAdd() {
-  busy.value = true
-  try {
-    await employeeService.create({ ...add })
-    addDlg.value = false
-    Object.assign(add, { empCode: '', fullName: '', department: '', email: '', site: null })
+    const body = {
+      fullName: form.fullName, citizenId: form.citizenId || null, phone: form.phone || null, email: form.email || null,
+      department: form.department || null, site: form.site
+    }
+    if (form.isNew) await employeeService.create({ ...body, empCode: form.empCode })
+    else await employeeService.update(form.empCode, { ...body, isActive: form.isActive })
+    form.show = false
     toast.ok(msg.saved)
     load()
   } catch (e) { toast.error(e) } finally { busy.value = false }
@@ -240,6 +237,37 @@ async function sendAll() {
   } catch (err) { toast.error(err) }
 }
 
+// SMS เสียเครดิตทุกข้อความ: ยืนยันพร้อมตัวอย่างข้อความและจำนวนเครดิตต่อคนก่อนส่ง
+async function smsInfo() {
+  const p = (await mailService.smsPreview()).data
+  if (!p.configured) throw new Error('ยังไม่ได้ตั้งค่าการส่ง SMS ใน appsettings ของ API')
+  return p
+}
+
+async function sendSmsOne(e) {
+  try {
+    const p = await smsInfo()
+    if (!await swal.confirm({ title: `ส่งบัตรทาง SMS ให้ ${e.fullName}?`, text: `ไปที่เบอร์ ${e.phone} ใช้ ${p.segments} เครดิต`, detail: p.text, confirmText: 'ส่ง SMS' })) return
+    const r = await employeeService.sendLinks({ empCode: e.empCode, channel: 'SMS' })
+    toast.ok(r.message)
+  } catch (err) { toast.error(err) }
+}
+
+async function sendAllSms() {
+  const site = ev.current?.site
+  try {
+    const p = await smsInfo()
+    if (!await swal.confirm({
+      title: 'ส่งบัตรทาง SMS ทั้งงาน?',
+      text: `ส่งให้ทุกคนที่ไปงาน${siteText[site]} ที่มีเบอร์โทร คนละ ${p.segments} เครดิต คนที่ไม่มีเบอร์จะข้ามไป คนที่ยังอยู่ในคิวรอบก่อนจะไม่ส่งซ้ำ ปิดหน้านี้ได้ระหว่างส่ง`,
+      detail: p.text, icon: 'info', confirmText: 'เริ่มส่ง SMS'
+    })) return
+    const r = await mailService.start(site, 'SMS')
+    smsBox.value?.show(r.data)
+    toast.ok(r.message)
+  } catch (err) { toast.error(err) }
+}
+
 const exportCsv = () => adminService.download(`/api/events/${ev.eventId}/export/checkin`, `checkin-${ev.current?.eventCode}.xlsx`)
 </script>
 
@@ -251,4 +279,7 @@ const exportCsv = () => adminService.download(`/api/events/${ev.eventId}/export/
 .site-HQ { --s: #1e7be6; --sbg: #e8f3ff; }
 .site-NONE { --s: #94a3b8; --sbg: #f1f5f9; }
 .site-UNSET { --s: #e5484d; --sbg: #fde8e8; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.form-grid .wide { grid-column: 1 / -1; }
+@media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
 </style>

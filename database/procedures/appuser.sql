@@ -1,4 +1,4 @@
--- AppUser (สิทธิ์แอดมิน/staff) + AuditLog
+-- AppUser (สิทธิ์แอดมิน/staff ผูกกับรหัสพนักงาน UserName = EmpCode) + AuditLog
 
 IF OBJECT_ID('dbo.sp_get_AppUser','P') IS NOT NULL DROP PROCEDURE dbo.sp_get_AppUser;
 GO
@@ -8,7 +8,7 @@ BEGIN
     SET NOCOUNT ON;
     SELECT u.UserName, u.Role, e.EmpCode, e.FullName, e.Department, ISNULL(u.UpdatedAt, u.CreatedAt) AS UpdatedAt
     FROM dbo.M_AppUser u
-    LEFT JOIN dbo.M_Employee e ON e.SamAccount = u.UserName
+    LEFT JOIN dbo.M_Employee e ON e.EmpCode = u.UserName
     WHERE u.IsActive = 1
     ORDER BY u.Role, u.UserName;
 END
@@ -24,6 +24,8 @@ AS
 BEGIN
     SET NOCOUNT ON;
     IF @Role NOT IN (N'ADMIN', N'STAFF') THROW 50001, N'สิทธิ์ต้องเป็น ADMIN หรือ STAFF', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.M_Employee WHERE EmpCode = @UserName) THROW 50004, N'ไม่พบรหัสพนักงานนี้ กรุณาเพิ่มในหน้าพนักงานก่อน', 1;
+    IF @UserName = @UpdatedBy AND @Role <> N'ADMIN' THROW 50001, N'ลดสิทธิ์ของตัวเองไม่ได้', 1;
     IF EXISTS (SELECT 1 FROM dbo.M_AppUser WHERE UserName = @UserName)
         UPDATE dbo.M_AppUser SET Role = @Role, IsActive = 1, UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME() WHERE UserName = @UserName;
     ELSE

@@ -10,10 +10,10 @@ namespace NewYear.Api.Controllers;
 [Route("api/auth")]
 public sealed class AuthController(AuthService service, IConfiguration config, IWebHostEnvironment env) : ControllerBase
 {
-    /// <summary>Login ด้วยบัญชี AD</summary>
+    /// <summary>Login ด้วยรหัสพนักงาน + เลขบัตรประชาชนหรือเบอร์โทร</summary>
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest body, CancellationToken ct) =>
-        Ok(ApiResponse.Ok(await service.LoginAdAsync(body, ct)));
+        Ok(ApiResponse.Ok(await service.LoginAsync(body, ct)));
 
     /// <summary>เข้าด้วยลิงก์ส่วนตัวจากอีเมล</summary>
     [HttpPost("link")]

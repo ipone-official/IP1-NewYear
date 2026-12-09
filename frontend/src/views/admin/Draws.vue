@@ -36,7 +36,7 @@
         <template #item.fullName="{ item }">
           <div class="ny-who" :class="{ voided: item.status === 'VOID' }">
             <span class="ny-nm">{{ item.fullName }}</span>
-            <span class="ny-meta">{{ item.empCode }} · {{ item.department || '-' }}</span>
+            <span class="ny-meta">{{ codeDept(item.empCode, item.department) }}</span>
           </div>
         </template>
         <template #item.status="{ item }">
@@ -65,7 +65,7 @@ import { useRealtime } from '@/composables/useRealtime'
 import { swal } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
 import { prizeTypeText, prizeTypeOptions, drawStatusText, msg } from '@/messages/th'
-import { fmtTime, fmtDateTime } from '@/utils/format'
+import { fmtTime, fmtDateTime, codeDept } from '@/utils/format'
 
 const ev = useEventStore()
 const auth = useAuthStore()
@@ -99,7 +99,7 @@ async function load() {
 
 let t = null
 watch(f, () => { clearTimeout(t); t = setTimeout(() => { page.value = 1; load() }, 400) })
-useRealtime(ev.eventId, m => { if (['draw', 'claim', 'drawVoid', 'checkin', 'gift'].includes(m.type)) { clearTimeout(t); t = setTimeout(load, 600) } })
+useRealtime(ev.eventId, m => { if (['draw', 'claim', 'drawVoid', 'checkin', 'gift', 'spin'].includes(m.type)) { clearTimeout(t); t = setTimeout(load, 600) } })
 
 async function claim(d) {
   try { await drawService.claim(ev.eventId, d.drawId); toast.ok(`${d.fullName} รับ ${d.prizeName} แล้ว`); load() } catch (e) { toast.error(e) }

@@ -26,10 +26,10 @@
       </header>
 
       <table v-if="layout === 'table'" class="tbl">
-        <thead><tr><th class="n">#</th><th class="c">รหัส</th><th>ชื่อ-นามสกุล</th><th>แผนก</th><th class="t">เช็คอิน</th></tr></thead>
+        <thead><tr><th class="n">#</th><th class="c">รหัส</th><th>ชื่อ-นามสกุล</th><th v-if="hasDept">แผนก</th><th class="t">เช็คอิน</th></tr></thead>
         <tbody>
           <tr v-for="(e, i) in list" :key="e.empCode">
-            <td class="n">{{ i + 1 }}</td><td class="c">{{ e.empCode }}</td><td>{{ e.fullName }}</td><td>{{ e.department || '-' }}</td><td class="t">{{ fmtTime(e.checkinAt) }}</td>
+            <td class="n">{{ i + 1 }}</td><td class="c">{{ e.empCode }}</td><td>{{ e.fullName }}</td><td v-if="hasDept">{{ e.department || '-' }}</td><td class="t">{{ fmtTime(e.checkinAt) }}</td>
           </tr>
         </tbody>
       </table>
@@ -38,7 +38,6 @@
         <div v-for="e in list" :key="e.empCode" class="slip">
           <div class="nm">{{ e.fullName }}</div>
           <div class="cd">{{ e.empCode }}</div>
-          <div class="dp">{{ e.department || '-' }}</div>
         </div>
       </div>
 
@@ -66,6 +65,7 @@ const error = ref('')
 const printedAt = fmtDateTime(new Date())
 
 const list = computed(() => (excludeGrand.value ? people.value.filter(p => !grandWinners.value.has(p.empCode)) : people.value))
+const hasDept = computed(() => people.value.some(p => p.department))
 const skipped = computed(() => people.value.length - list.value.length)
 
 function print() { window.print() }
@@ -102,13 +102,12 @@ onMounted(async () => {
 .tbl .c { width: 80px; font-variant-numeric: tabular-nums; }
 .tbl .t { width: 70px; font-variant-numeric: tabular-nums; }
 .tbl tr { break-inside: avoid; }
-/* ใบฉลาก 3 คอลัมน์ ตัดตามเส้นประ */
-.slips { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 24px; border-top: 1px dashed #9fb2cc; border-left: 1px dashed #9fb2cc; }
-.slip { border-right: 1px dashed #9fb2cc; border-bottom: 1px dashed #9fb2cc; padding: 14px 12px; min-height: 30mm; text-align: center;
+/* ใบฉลาก 4 คอลัมน์ เฉพาะชื่อกับรหัส ประหยัดกระดาษ (~68 ใบ/หน้า A4) ตัดตามเส้นประ */
+.slips { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 24px; border-top: 1px dashed #9fb2cc; border-left: 1px dashed #9fb2cc; }
+.slip { border-right: 1px dashed #9fb2cc; border-bottom: 1px dashed #9fb2cc; padding: 3px 6px; height: 16mm; overflow: hidden; text-align: center;
   display: flex; flex-direction: column; justify-content: center; break-inside: avoid; }
-.slip .nm { font-size: 16px; font-weight: 700; line-height: 1.3; }
-.slip .cd { font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 2px; }
-.slip .dp { font-size: 12px; color: #5b6b85; }
+.slip .nm { font-size: 12.5px; font-weight: 700; line-height: 1.4; padding-top: 1px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.slip .cd { font-size: 12px; font-variant-numeric: tabular-nums; }
 @media print {
   @page { size: A4; margin: 10mm; }
   .no-print { display: none !important; }

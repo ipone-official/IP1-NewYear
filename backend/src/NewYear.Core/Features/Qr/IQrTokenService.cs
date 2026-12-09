@@ -10,6 +10,8 @@ public interface IQrTokenService
     string ClaimToken(int drawId);
     string RotatingToken(int eventId, DateTimeOffset now);
     string MagicLinkToken(string empCode, DateTimeOffset expires);
+    /// <summary>ลิงก์ส่วนตัวแบบสั้นสำหรับ SMS (อ่านกลับได้เป็นชนิด L เหมือนลิงก์อีเมล)</summary>
+    string ShortLinkToken(string empCode, DateTimeOffset expires);
 
     QrToken? Read(string? token);
     int RotateSeconds { get; }

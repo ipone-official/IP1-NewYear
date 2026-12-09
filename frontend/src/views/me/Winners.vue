@@ -16,7 +16,7 @@
       </div>
       <v-card variant="outlined">
         <v-list density="compact">
-          <v-list-item v-for="d in g.items" :key="d.drawId" :title="d.fullName" :subtitle="`${d.empCode} · ${d.department || ''}`">
+          <v-list-item v-for="d in g.items" :key="d.drawId" :title="d.fullName" :subtitle="codeDept(d.empCode, d.department)">
             <template #append><v-chip :color="drawStatusColor[d.status]" size="x-small">{{ drawStatusText[d.status] }}</v-chip></template>
           </v-list-item>
         </v-list>
@@ -26,6 +26,7 @@
 </template>
 
 <script setup>
+import { codeDept } from '@/utils/format'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { eventService } from '@/services/api'

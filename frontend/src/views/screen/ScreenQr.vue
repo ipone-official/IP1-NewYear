@@ -9,8 +9,8 @@
         <div class="ny-eyebrow ny-accent mb-3">ลงทะเบียนเข้างาน</div><div class="headline">สแกนเพื่อ<br /><span class="ny-accent">เช็คอิน</span></div>
         <div class="steps mt-8">
           <div><b>1</b>เปิดกล้องมือถือ แล้วสแกน QR นี้</div>
-          <div><b>2</b>เข้าสู่ระบบด้วยบัญชี AD หรือลิงก์จากอีเมล</div>
-          <div><b>3</b>เช็คอินเสร็จ รับของขวัญที่จุดแจกได้เลย</div>
+          <div><b>2</b>เข้าสู่ระบบด้วยรหัสพนักงาน หรือลิงก์จากอีเมล</div>
+          <div><b>3</b>เช็คอินเสร็จ กดลุ้นของขวัญในมือถือ แล้วไปรับที่จุดแจก</div>
         </div>
         <div class="count mt-10">เข้างานแล้ว <b class="ny-accent tabular">{{ fmtNum(stat.checkedIn) }}</b> <span style="opacity:.6">/ {{ fmtNum(stat.eligible) }} คน</span></div>
         <div class="text-body-2 mt-2" style="opacity:.6">ไม่มีมือถือ? แจ้งเจ้าหน้าที่ให้เช็คอินด้วยชื่อ</div>

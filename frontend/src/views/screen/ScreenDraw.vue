@@ -26,7 +26,7 @@
         <div class="winners" :class="{ single: result.winners.length === 1, many: result.winners.length > 12 }">
           <div v-for="(w, i) in result.winners" :key="w.drawId" class="winner" :class="{ void: voided.has(w.drawId) }" :style="{ animationDelay: i * 0.08 + 's' }">
             <div class="name" v-fit>{{ w.fullName }}</div>
-            <div class="dept">{{ w.empCode }} · {{ w.department }}</div>
+            <div class="dept">{{ codeDept(w.empCode, w.department) }}</div>
           </div>
         </div>
       </template>
@@ -39,7 +39,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { eventService, prizeService, drawService } from '@/services/api'
 import { useRealtime } from '@/composables/useRealtime'
-import { fmtNum } from '@/utils/format'
+import { fmtNum, codeDept } from '@/utils/format'
 import ScreenFrame from '@/components/common/ScreenFrame.vue'
 import Confetti from '@/components/common/Confetti.vue'
 

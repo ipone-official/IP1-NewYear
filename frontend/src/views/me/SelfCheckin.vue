@@ -10,7 +10,11 @@
         <div class="text-caption">ของขวัญของคุณ</div>
         <div class="text-h6 font-weight-bold">{{ result.giftName }}</div>
       </v-card>
-      <v-btn class="mt-6" color="primary" to="/me" size="large">ไปหน้าของฉัน</v-btn>
+      <template v-else-if="result.giftRight">
+        <div class="text-body-1 mt-5">คุณได้สิทธิ์ลุ้นของขวัญ 1 ชุด</div>
+        <v-btn class="mt-3" color="sun" to="/me" size="x-large" prepend-icon="mdi-gift-open-outline">ไปกดลุ้นของขวัญ</v-btn>
+      </template>
+      <v-btn v-if="!result.giftRight" class="mt-6" color="primary" to="/me" size="large">ไปหน้าของฉัน</v-btn>
     </template>
     <template v-else>
       <v-icon size="56" color="error">mdi-alert-circle-outline</v-icon>

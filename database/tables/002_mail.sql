@@ -1,4 +1,4 @@
--- IP1_NEWYEAR : คิวส่งอีเมลลิงก์บัตรเข้างาน (รันซ้ำได้)
+-- IP1_NEWYEAR : คิวส่งลิงก์บัตรเข้างาน ทางอีเมล และ SMS (รันซ้ำได้)
 -- ส่งทีละฉบับตามโควตา Exchange Online (~30 ฉบับ/นาที/กล่องเมล) ด้วยงานเบื้องหลังใน API
 -- อยู่ในฐานข้อมูลจึงไม่หายเมื่อ API รีสตาร์ท และส่งซ้ำเฉพาะคนที่ล้มเหลวได้
 
@@ -35,4 +35,15 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_T_MailQueue_Status')
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_T_MailQueue_Batch')
     CREATE INDEX IX_T_MailQueue_Batch ON dbo.T_MailQueue (BatchId, Status);
+GO
+
+-- ช่องทางส่ง: EMAIL / SMS (คิว SMS เก็บเบอร์โทรไว้ในคอลัมน์ Email = ปลายทาง)
+IF COL_LENGTH('dbo.T_MailBatch', 'Channel') IS NULL
+    ALTER TABLE dbo.T_MailBatch ADD Channel nvarchar(10) NOT NULL CONSTRAINT DF_T_MailBatch_Channel DEFAULT N'EMAIL';
+GO
+IF COL_LENGTH('dbo.T_MailQueue', 'Channel') IS NULL
+    ALTER TABLE dbo.T_MailQueue ADD Channel nvarchar(10) NOT NULL CONSTRAINT DF_T_MailQueue_Channel DEFAULT N'EMAIL';
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_T_MailQueue_Channel')
+    CREATE INDEX IX_T_MailQueue_Channel ON dbo.T_MailQueue (Channel, Status, QueueId) INCLUDE (BatchId, EmpCode);
 GO

@@ -18,13 +18,13 @@ public static class ExcelReports
     private const string Unset = "ยังไม่จัด";
     private static string SiteName(string? s) => s != null && SiteTh.TryGetValue(s, out var t) ? t : Unset;
 
-    // ---------- ไฟล์กำหนดฝั่งพนักงาน ----------
-    public static byte[] SiteTemplate(IReadOnlyList<EmployeeRow> emps, IReadOnlyList<DeptSiteDto> depts)
+    // ---------- ไฟล์รายชื่อพนักงานสำหรับ HR ----------
+    // คอลัมน์ต้องตรงกับที่หน้าเว็บอ่าน (frontend/src/utils/employeeImport.js)
+    public static byte[] EmployeeTemplate(IReadOnlyList<EmployeeRow> emps)
     {
-        var deptSite = depts.Where(d => d.Site != null).ToDictionary(d => d.Department, d => d.Site);
         using var wb = NewBook();
         var ws = wb.Worksheets.Add("พนักงาน");
-        string[] head = ["รหัสพนักงาน", "ชื่อ-นามสกุล", "แผนก", "ฝั่งของแผนก", "ฝั่งตอนนี้", "ฝั่ง (กำหนดเอง)", "ฝั่งหลัง import (สูตร)"];
+        string[] head = ["รหัสพนักงาน", "ชื่อ-นามสกุล", "เลขบัตรประชาชน", "เบอร์โทร", "อีเมล", "ฝั่ง", "แผนก", "เลขบัตรในระบบ (4 ตัวท้าย)"];
         Header(ws, head);
 
         var r = 2;
@@ -32,102 +32,54 @@ public static class ExcelReports
         {
             ws.Cell(r, 1).Value = e.EmpCode;
             ws.Cell(r, 2).Value = e.FullName;
-            Text(ws.Cell(r, 3), e.Department);
-            if (deptSite.TryGetValue(e.Department ?? "", out var ds)) ws.Cell(r, 4).Value = SiteName(ds);
-            ws.Cell(r, 5).Value = SiteName(e.Site);
-            ws.Cell(r, 7).FormulaA1 = $"IF(F{r}=\"\",E{r},IF(F{r}=\"ตามแผนก\",IF(D{r}=\"\",\"{Unset}\",D{r}),F{r}))";
+            Text(ws.Cell(r, 4), e.Phone);
+            Text(ws.Cell(r, 5), e.Email);
+            if (e.Site != null && SiteTh.TryGetValue(e.Site, out var st)) ws.Cell(r, 6).Value = st;
+            Text(ws.Cell(r, 7), e.Department);
+            if (e.CitizenLast4 != null) ws.Cell(r, 8).Value = "xxxxxxxxx" + e.CitizenLast4;
             r++;
         }
-        var last = Math.Max(r - 1, 2);
-        ws.Column(1).Style.NumberFormat.Format = "@";
+        var last = Math.Max(r - 1, 2) + 500;  // เผื่อแถวว่างให้เพิ่มคนใหม่
+        foreach (var c in new[] { 1, 3, 4 }) ws.Column(c).Style.NumberFormat.Format = "@";
 
-        // ช่องกรอก: พื้นเหลืองอ่อน + dropdown
-        var input = ws.Range(2, 6, last, 6);
-        input.Style.Fill.BackgroundColor = InputFill;
-        var dv = input.CreateDataValidation();
-        dv.List("\"โรงงาน,สำนักงานใหญ่,ไม่เข้าร่วม,ตามแผนก\"", true);
+        ws.Range(2, 3, last, 3).Style.Fill.BackgroundColor = InputFill;
+        var dv = ws.Range(2, 6, last, 6).CreateDataValidation();
+        dv.List("\"โรงงาน,สำนักงานใหญ่,ไม่เข้าร่วม\"", true);
         dv.IgnoreBlanks = true;
         dv.ShowErrorMessage = true;
         dv.ErrorStyle = XLErrorStyle.Stop;
         dv.ErrorTitle = "ค่าไม่ถูกต้อง";
-        dv.ErrorMessage = "เลือกจากรายการ: โรงงาน, สำนักงานใหญ่, ไม่เข้าร่วม หรือ ตามแผนก (เว้นว่าง = ไม่เปลี่ยน)";
-        dv.ShowInputMessage = true;
-        dv.InputTitle = "เลือกฝั่ง";
-        dv.InputMessage = "เว้นว่าง = ไม่เปลี่ยน";
-        ws.Cell(1, 6).Style.Fill.BackgroundColor = XLColor.FromHtml("#B7791F");
+        dv.ErrorMessage = "เลือก: โรงงาน, สำนักงานใหญ่ หรือ ไม่เข้าร่วม";
+        ws.Range(2, 8, last, 8).Style.Font.SetFontColor(XLColor.FromHtml("#94A3B8"));
 
-        // สีของผลลัพธ์
-        var result = ws.Range(2, 5, last, 7);
-        result.AddConditionalFormat().WhenIsTrue("E2=\"โรงงาน\"").Fill.SetBackgroundColor(XLColor.FromHtml("#E0F2FE")).Font.SetFontColor(XLColor.FromHtml("#0369A1"));
-        result.AddConditionalFormat().WhenIsTrue("E2=\"สำนักงานใหญ่\"").Fill.SetBackgroundColor(Ice).Font.SetFontColor(XLColor.FromHtml("#1D4ED8"));
-        result.AddConditionalFormat().WhenIsTrue($"E2=\"{Unset}\"").Font.SetFontColor(XLColor.FromHtml("#DC2626"));
-        ws.Range(2, 7, last, 7).Style.Font.Bold = true;
-
-        Finish(ws, head.Length, last, [13, 30, 24, 15, 15, 18, 22]);
-        ws.Cell(1, 7).Style.Fill.BackgroundColor = XLColor.FromHtml("#174A8C");
-
-        SummarySheet(wb, last);
-        HelpSheet(wb);
+        Finish(ws, head.Length, Math.Max(r - 1, 2), [13, 30, 18, 14, 28, 15, 22, 22]);
+        EmployeeHelp(wb);
         ws.SetTabActive();
         return Save(wb);
     }
 
-    private static void SummarySheet(XLWorkbook wb, int last)
-    {
-        var ws = wb.Worksheets.Add("สรุป");
-        ws.Cell(1, 1).Value = "สรุปจำนวนคนแต่ละฝั่ง (คำนวณจากชีต พนักงาน อัตโนมัติ)";
-        ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(14).Font.SetFontColor(Navy);
-        string[] head = ["ฝั่ง", "ตอนนี้", "หลัง import"];
-        for (var c = 0; c < head.Length; c++) ws.Cell(3, c + 1).Value = head[c];
-        StyleHeader(ws.Range(3, 1, 3, 3));
-
-        string[] sites = ["โรงงาน", "สำนักงานใหญ่", "ไม่เข้าร่วม", Unset];
-        var r = 4;
-        foreach (var s in sites)
-        {
-            ws.Cell(r, 1).Value = s;
-            ws.Cell(r, 2).FormulaA1 = $"COUNTIF('พนักงาน'!$E$2:$E${last},A{r})";
-            ws.Cell(r, 3).FormulaA1 = $"COUNTIF('พนักงาน'!$G$2:$G${last},A{r})";
-            r++;
-        }
-        ws.Cell(r, 1).Value = "รวม";
-        ws.Cell(r, 2).FormulaA1 = $"SUM(B4:B{r - 1})";
-        ws.Cell(r, 3).FormulaA1 = $"SUM(C4:C{r - 1})";
-        ws.Range(r, 1, r, 3).Style.Font.Bold = true;
-        ws.Range(r, 1, r, 3).Style.Border.TopBorder = XLBorderStyleValues.Double;
-
-        ws.Cell(r + 2, 1).Value = "จำนวนที่แก้ในไฟล์นี้";
-        ws.Cell(r + 2, 2).FormulaA1 = $"COUNTA('พนักงาน'!$F$2:$F${last})";
-        ws.Cell(r + 2, 1).Style.Font.Bold = true;
-        ws.Cell(r + 2, 2).Style.Fill.BackgroundColor = InputFill;
-
-        ws.Range(4, 1, r, 3).Style.Border.SetOutsideBorder(XLBorderStyleValues.Thin).Border.SetInsideBorder(XLBorderStyleValues.Hair)
-            .Border.SetOutsideBorderColor(Line).Border.SetInsideBorderColor(Line);
-        ws.Column(1).Width = 22;
-        ws.Columns(2, 3).Width = 14;
-    }
-
-    private static void HelpSheet(XLWorkbook wb)
+    private static void EmployeeHelp(XLWorkbook wb)
     {
         var ws = wb.Worksheets.Add("วิธีใช้");
         string[] lines =
         [
-            "วิธีใช้ไฟล์กำหนดฝั่งพนักงาน",
+            "วิธีใช้ไฟล์รายชื่อพนักงาน",
             "",
-            "1. ไปที่ชีต \"พนักงาน\" ใช้ปุ่มตัวกรองที่หัวคอลัมน์เพื่อหาคน เช่น กรองตามแผนก",
-            "2. เลือกค่าในคอลัมน์ \"ฝั่ง (กำหนดเอง)\" (ช่องสีเหลือง) จาก dropdown",
-            "     โรงงาน / สำนักงานใหญ่ / ไม่เข้าร่วม = กำหนดเฉพาะคนนี้",
-            "     ตามแผนก = ยกเลิกค่าที่กำหนดเอง กลับไปใช้ฝั่งของแผนก",
-            "     เว้นว่าง = ไม่เปลี่ยน",
-            "3. คอลัมน์ \"ฝั่งหลัง import\" เป็นสูตร แสดงผลที่จะได้หลังนำเข้า และชีต \"สรุป\" นับจำนวนให้",
-            "4. บันทึกไฟล์ (.xlsx) แล้วกลับไปที่ระบบ เมนู พนักงาน > Import ฝั่งจากไฟล์",
+            "1. ชีต \"พนักงาน\" มีรายชื่อที่อยู่ในระบบตอนนี้ เพิ่มคนใหม่ต่อท้ายได้เลย",
+            "2. ต้องมี: รหัสพนักงาน, ชื่อ-นามสกุล และอย่างน้อยหนึ่งอย่างจาก เลขบัตรประชาชน / เบอร์โทร (พนักงานใช้เป็นรหัสผ่าน)",
+            "3. ฝั่ง: เลือก โรงงาน / สำนักงานใหญ่ / ไม่เข้าร่วม จาก dropdown",
+            "4. เลขบัตรประชาชน (ช่องสีเหลือง) ระบบไม่ได้เก็บเลขเต็มไว้ จึงว่างเสมอ",
+            "     กรอกเฉพาะคนใหม่ หรือคนที่ต้องการแก้เลขบัตร  เว้นว่าง = ใช้เลขเดิมในระบบ",
+            "     คอลัมน์สุดท้ายแสดง 4 ตัวท้ายของเลขที่อยู่ในระบบไว้ตรวจสอบ",
+            "5. ช่องอื่นที่เว้นว่าง = คงค่าเดิมในระบบ",
+            "6. บันทึกไฟล์ (.xlsx) แล้วกลับไปที่ระบบ เมนู พนักงาน > นำเข้าจากไฟล์",
             "",
-            "หมายเหตุ: ถ้าต้องการกำหนดทั้งแผนก ใช้เมนู \"แยกฝั่งตามแผนก\" ในระบบจะเร็วกว่า",
-            "ห้ามเปลี่ยนชื่อชีต \"พนักงาน\" หรือย้ายคอลัมน์ รหัสพนักงาน / ฝั่ง (กำหนดเอง)"
+            "ระบบตรวจทุกแถวก่อนบันทึก ถ้ามีแถวไหนผิด (เช่น เลขบัตรไม่ครบ 13 หลัก) จะไม่บันทึกเลยสักแถว และบอกว่าแถวไหนผิด",
+            "ไฟล์นี้มีข้อมูลส่วนบุคคล เมื่อนำเข้าเสร็จแล้วควรลบทิ้ง"
         ];
         for (var i = 0; i < lines.Length; i++) Text(ws.Cell(i + 1, 1), lines[i]);
         ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(14).Font.SetFontColor(Navy);
-        ws.Column(1).Width = 100;
+        ws.Column(1).Width = 110;
     }
 
     // ---------- รายชื่อ + เช็คอิน ----------
@@ -135,7 +87,7 @@ public static class ExcelReports
     {
         using var wb = NewBook();
         var ws = wb.Worksheets.Add("เช็คอิน");
-        string[] head = ["รหัส", "ชื่อ-นามสกุล", "แผนก", "บริษัท", "สถานะ", "เวลาเช็คอิน", "วิธี"];
+        string[] head = ["รหัส", "ชื่อ-นามสกุล", "แผนก", "เบอร์โทร", "สถานะ", "เวลาเช็คอิน", "วิธี"];
         Header(ws, head);
         var r = 2;
         foreach (var e in rows)
@@ -143,7 +95,7 @@ public static class ExcelReports
             ws.Cell(r, 1).Value = e.EmpCode;
             ws.Cell(r, 2).Value = e.FullName;
             Text(ws.Cell(r, 3), e.Department);
-            Text(ws.Cell(r, 4), e.Company);
+            Text(ws.Cell(r, 4), e.Phone);
             ws.Cell(r, 5).Value = e.CheckinAt != null ? "มาแล้ว" : "ยังไม่มา";
             if (e.CheckinAt is { } t) ws.Cell(r, 6).Value = t;
             Text(ws.Cell(r, 7), e.CheckinMethod switch { "SCAN" => "สแกน QR", "SELF" => "สแกนเอง", "MANUAL" => "ค้นชื่อ", _ => null });

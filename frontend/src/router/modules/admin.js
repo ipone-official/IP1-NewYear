@@ -15,7 +15,6 @@ export default [
       { path: 'draw-manual', name: 'DrawManual', component: v('DrawManual'), meta: { role: 'ADMIN' } },
       { path: 'prizes', name: 'Prizes', component: v('Prizes'), meta: { role: 'ADMIN' } },
       { path: 'employees', name: 'Employees', component: v('Employees'), meta: { role: 'ADMIN' } },
-      { path: 'departments', name: 'Departments', component: v('Departments'), meta: { role: 'ADMIN' } },
       { path: 'events', name: 'Events', component: v('Events'), meta: { role: 'ADMIN' } },
       { path: 'users', name: 'Users', component: v('Users'), meta: { role: 'ADMIN' } },
       { path: 'audit', name: 'AuditLog', component: v('AuditLog'), meta: { role: 'ADMIN' } }

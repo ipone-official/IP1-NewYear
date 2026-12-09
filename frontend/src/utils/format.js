@@ -33,3 +33,6 @@ export function dateParts(v) {
   const today = new Date(); today.setHours(0, 0, 0, 0)
   return { day: d, month: thMonths[m - 1], year: y + 543, weekday: thWeekdays[dt.getDay()], daysLeft: Math.round((dt - today) / 86400000) }
 }
+
+// "รหัส · แผนก" ตัดแผนกออกถ้าไม่มี (HR ไม่บังคับกรอกแผนกแล้ว)
+export const codeDept = (code, dept) => (dept ? `${code} · ${dept}` : code || '')

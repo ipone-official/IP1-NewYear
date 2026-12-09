@@ -95,7 +95,6 @@ const menu = [
   ] },
   { title: 'รายชื่อ', tone: 'mint', items: [
     { to: '/admin/employees', icon: 'mdi-account-group-outline', title: 'พนักงาน', admin: true },
-    { to: '/admin/departments', icon: 'mdi-sitemap-outline', title: 'แยกฝั่งตามแผนก', admin: true }
   ] },
   { title: 'ตั้งค่า', tone: 'slate', items: [
     { to: '/admin/events', icon: 'mdi-calendar-star', title: 'งาน', admin: true },

@@ -12,7 +12,7 @@
         <v-btn v-if="!running" icon="mdi-close" variant="text" size="small" title="ซ่อน" @click="hide" />
       </div>
 
-      <div class="track mt-3" role="progressbar" :aria-valuenow="done" :aria-valuemax="b.total" aria-label="ความคืบหน้าการส่งอีเมล">
+      <div class="track mt-3" role="progressbar" :aria-valuenow="done" :aria-valuemax="b.total" :aria-label="`ความคืบหน้าการส่ง${what}`">
         <i class="sent" :style="{ width: pct(b.sent) }" /><i class="fail" :style="{ width: pct(b.failed) }" />
       </div>
 
@@ -21,7 +21,7 @@
         <span v-if="b.pending"><b class="dot wait" />รอส่ง {{ n(b.pending) }}</span>
         <span v-if="b.failed"><b class="dot fail" />ล้มเหลว {{ n(b.failed) }}</span>
         <span v-if="b.canceled"><b class="dot off" />ยกเลิก {{ n(b.canceled) }}</span>
-        <span v-if="b.noEmail" class="muted">ไม่มีอีเมล {{ n(b.noEmail) }}</span>
+        <span v-if="b.noEmail" class="muted">ไม่มี{{ sms ? 'เบอร์โทร' : 'อีเมล' }} {{ n(b.noEmail) }}</span>
         <span v-if="b.skipped" class="muted">อยู่ในคิวรอบก่อน {{ n(b.skipped) }}</span>
       </div>
 
@@ -44,25 +44,30 @@ import { mailService } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { siteText } from '@/messages/th'
 
-const props = defineProps({ site: String })
+const props = defineProps({ site: String, channel: { type: String, default: 'EMAIL' } })
+const sms = computed(() => props.channel === 'SMS')
+const what = computed(() => (sms.value ? 'SMS' : 'อีเมล'))
 const toast = useToast()
 const b = ref(null)
 const acting = ref(false)
-const hidden = ref(Number(localStorage.getItem('ny_mail_hidden') || 0))
+const hideKey = `ny_mail_hidden_${props.channel}`
+const hidden = ref(Number(localStorage.getItem(hideKey) || 0))
 let timer = null
 
 const running = computed(() => b.value?.status === 'RUNNING')
 const visible = computed(() => running.value || b.value?.batchId !== hidden.value)
 const done = computed(() => (b.value ? b.value.sent + b.value.failed + b.value.canceled : 0))
 const tone = computed(() => (running.value ? 'run' : b.value?.failed ? 'warn' : b.value?.status === 'CANCELED' ? 'off' : 'ok'))
-const icon = computed(() => ({ run: 'mdi-email-fast-outline', warn: 'mdi-email-alert-outline', off: 'mdi-email-remove-outline', ok: 'mdi-email-check-outline' }[tone.value]))
+const icon = computed(() => (sms.value
+  ? { run: 'mdi-message-fast-outline', warn: 'mdi-message-alert-outline', off: 'mdi-message-off-outline', ok: 'mdi-message-check-outline' }
+  : { run: 'mdi-email-fast-outline', warn: 'mdi-email-alert-outline', off: 'mdi-email-remove-outline', ok: 'mdi-email-check-outline' })[tone.value])
 const title = computed(() => {
   const x = b.value
   if (!x) return ''
-  if (running.value) return `กำลังส่งลิงก์ให้งาน${siteText[x.site] || ''} ${n(done.value)} / ${n(x.total)}`
+  if (running.value) return `กำลังส่งบัตรทาง${what.value}ให้งาน${siteText[x.site] || ''} ${n(done.value)} / ${n(x.total)}`
   if (x.status === 'CANCELED') return `หยุดส่งแล้ว ส่งไป ${n(x.sent)} จาก ${n(x.total)} คน`
   if (!x.total) return 'ไม่มีใครต้องส่งในรอบนี้'
-  return x.failed ? `ส่งเสร็จ ${n(x.sent)} คน ล้มเหลว ${n(x.failed)} คน` : `ส่งครบ ${n(x.sent)} คนแล้ว`
+  return x.failed ? `ส่ง${what.value}เสร็จ ${n(x.sent)} คน ล้มเหลว ${n(x.failed)} คน` : `ส่ง${what.value}ครบ ${n(x.sent)} คนแล้ว`
 })
 const subtitle = computed(() => {
   const x = b.value
@@ -81,7 +86,7 @@ function eta(s) {
 
 async function load() {
   if (!props.site) { b.value = null; return }
-  try { b.value = (await mailService.latest(props.site)).data } catch { /* เงียบ ไว้ลองรอบหน้า */ }
+  try { b.value = (await mailService.latest(props.site, props.channel)).data } catch { /* เงียบ ไว้ลองรอบหน้า */ }
   schedule()
 }
 function schedule() {
@@ -100,7 +105,7 @@ async function act(action) {
 
 function hide() {
   hidden.value = b.value.batchId
-  localStorage.setItem('ny_mail_hidden', String(b.value.batchId))
+  localStorage.setItem(hideKey, String(b.value.batchId))
 }
 
 // เรียกจากหน้าแม่หลังเริ่มรอบใหม่

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using NewYear.Core.Common;
+using NewYear.Core.Features.Event;
 using NewYear.Core.Features.Qr;
 
 namespace NewYear.Core.Features.Draw;
@@ -102,6 +103,19 @@ public sealed class BackfillResult
     public int NotAssigned { get; set; }
 }
 
+/// <summary>ผลกดสุ่มของขวัญ: Result = OK / ALREADY / NOT_IN / EMPTY</summary>
+public sealed class GiftSpinRow
+{
+    public string Result { get; set; } = "";
+    public string EmpCode { get; set; } = "";
+    public string? FullName { get; set; }
+    public string? GiftName { get; set; }
+    public int? DrawId { get; set; }
+}
+
+public sealed record GiftSpinRequest(int EventId);
+public sealed record GiftSpinResult(string GiftName, int DrawId, bool AlreadySpun);
+
 /// <summary>ผลการสแกนที่จุดแจกของ: สแกน QR รับรางวัล = รับเลย, สแกน QR ประจำตัว = แสดงรายการให้กดรับ</summary>
 public sealed record ClaimScanResult(DrawDto? Claimed, IReadOnlyList<DrawDto> Pending, string? EmpCode);
 
@@ -119,11 +133,12 @@ public interface IDrawRepository
     Task<IReadOnlyList<PoolName>> PoolAsync(int eventId, CancellationToken ct);
     Task<IReadOnlyList<MyDrawDto>> MyAsync(string empCode, CancellationToken ct);
     Task<BackfillResult> GiftBackfillAsync(int eventId, string user, CancellationToken ct);
+    Task<GiftSpinRow> GiftSpinAsync(int eventId, string empCode, string user, CancellationToken ct);
     Task<IReadOnlyList<DrawManualCheckDto>> ManualCheckAsync(int eventId, int prizeId, string empCodes, CancellationToken ct);
     Task<IReadOnlyList<DrawDto>> ManualSaveAsync(int eventId, int prizeId, string empCodes, bool force, string user, CancellationToken ct);
 }
 
-public sealed class DrawService(IDrawRepository repo, IQrTokenService qr, IRealtime realtime)
+public sealed class DrawService(IDrawRepository repo, IQrTokenService qr, IRealtime realtime, IEventRepository events)
 {
     public Task<IReadOnlyList<PrizeDto>> PrizeListAsync(int eventId, string? type, CancellationToken ct) =>
         repo.PrizeListAsync(eventId, string.IsNullOrWhiteSpace(type) ? null : type, ct);
@@ -227,6 +242,10 @@ public sealed class DrawService(IDrawRepository repo, IQrTokenService qr, IRealt
         if (empCode is null && code.Trim().Length == 6 && code.Trim().All(char.IsDigit)) empCode = code.Trim();
         if (empCode is null) throw new AppException("QR นี้ไม่ใช่ของระบบงานปีใหม่");
 
+        // ยังไม่ได้กดสุ่มของขวัญในมือถือ: สุ่มให้ตอนนี้เลย (ไม่ต้องให้พนักงานกลับไปกดก่อน)
+        var spin = await repo.GiftSpinAsync(eventId, empCode, user, ct);
+        if (spin.Result == "OK") await SpinNotifyAsync(eventId, spin);
+
         var list = await repo.ListAsync(new DrawQuery(eventId, null, null, "WON", empCode, PageSize: 100), ct);
         return new ClaimScanResult(null, list.Where(x => x.EmpCode == empCode).ToList(), empCode);
     }
@@ -238,6 +257,25 @@ public sealed class DrawService(IDrawRepository repo, IQrTokenService qr, IRealt
         var rows = await repo.MyAsync(empCode, ct);
         foreach (var r in rows.Where(r => r.Status == "WON")) r.ClaimToken = qr.ClaimToken(r.DrawId);
         return rows;
+    }
+
+    /// <summary>พนักงานกดสุ่มของขวัญชุด A/B ในมือถือ หลังเช็คอินแล้ว</summary>
+    public async Task<GiftSpinResult> GiftSpinAsync(int eventId, string empCode, string user, CancellationToken ct)
+    {
+        var r = await repo.GiftSpinAsync(eventId, empCode, user, ct);
+        switch (r.Result)
+        {
+            case "NOT_IN": throw new AppException("ต้องเช็คอินเข้างานก่อน ถึงจะสุ่มของขวัญได้");
+            case "EMPTY": throw new AppException("ของขวัญหมดแล้ว กรุณาติดต่อเจ้าหน้าที่");
+            case "OK": await SpinNotifyAsync(eventId, r); break;
+        }
+        return new GiftSpinResult(r.GiftName!, r.DrawId ?? 0, r.Result == "ALREADY");
+    }
+
+    private async Task SpinNotifyAsync(int eventId, GiftSpinRow r)
+    {
+        var stat = await events.StatAsync(eventId, ct: default);
+        await realtime.SendAsync(eventId, "spin", new { r.EmpCode, r.FullName, r.GiftName, stat });
     }
 
     public async Task<BackfillResult> GiftBackfillAsync(int eventId, string user, CancellationToken ct)

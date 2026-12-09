@@ -9,8 +9,7 @@ export const siteOptions = [
 export const siteImportWords = {
   FAC: ['fac', 'factory', 'โรงงาน', 'รง', 'รง.'],
   HQ: ['hq', 'ho', 'head office', 'สำนักงานใหญ่', 'สนญ', 'สนญ.', 'สำนักงาน'],
-  NONE: ['none', 'no', 'ไม่เข้าร่วม', 'ไม่ไป', 'ไม่ร่วม'],
-  DEPT: ['dept', 'ตามแผนก', 'แผนก', 'ล้าง']
+  NONE: ['none', 'no', 'ไม่เข้าร่วม', 'ไม่ไป', 'ไม่ร่วม']
 }
 export const eventStatusText = { DRAFT: 'ยังไม่เปิด', OPEN: 'เปิดลงทะเบียน', CLOSED: 'ปิดงานแล้ว' }
 export const eventStatusOptions = Object.entries(eventStatusText).map(([value, title]) => ({ value, title }))
@@ -18,7 +17,7 @@ export const prizeTypeText = { GIFT: 'ของขวัญ', LUCKY: 'จับ�
 export const prizeTypeOptions = Object.entries(prizeTypeText).map(([value, title]) => ({ value, title }))
 export const drawStatusText = { WON: 'รอรับ', CLAIMED: 'รับแล้ว', VOID: 'ยกเลิก' }
 export const drawStatusColor = { WON: 'warning', CLAIMED: 'success', VOID: 'grey' }
-export const methodText = { SCAN: 'สแกน QR', SELF: 'สแกนเอง', MANUAL: 'ค้นชื่อ' }
+export const methodText = { SCAN: 'สแกน QR', SELF: 'สแกนเอง', MANUAL: 'ค้นชื่อ', KIOSK: 'ตู้สแกน' }
 export const roleText = { ADMIN: 'แอดมิน', STAFF: 'เจ้าหน้าที่' }
 
 export const msg = {

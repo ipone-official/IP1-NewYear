@@ -20,7 +20,7 @@
           <div class="type-title">{{ t.title }}</div>
           <div class="type-hint">{{ t.hint }}</div>
         </div>
-        <v-btn v-if="t.value === 'GIFT'" variant="text" size="small" prepend-icon="mdi-account-arrow-right" :loading="busy" @click="backfill">แจกให้คนที่เช็คอินแล้วแต่ยังไม่ได้</v-btn>
+        <v-btn v-if="t.value === 'GIFT'" variant="text" size="small" prepend-icon="mdi-account-arrow-right" :loading="busy" @click="backfill">สุ่มให้คนที่เช็คอินแล้วแต่ยังไม่กดลุ้น</v-btn>
       </header>
 
       <div class="grid">
@@ -94,7 +94,7 @@ const prizes = ref([])
 const busy = ref(false)
 const dlg = reactive({ show: false, prizeId: null, prizeType: 'GIFT', prizeName: '', qty: 1, sortOrder: 0 })
 const types = [
-  { value: 'GIFT', tone: 'sky', icon: 'mdi-gift-outline', title: 'ของขวัญชุด A / B', short: 'ชุดของขวัญ', hint: 'แจกให้ทุกคนที่เช็คอิน คนละ 1 ชุด ระบบเลือกชุดให้ตอนเช็คอิน ตามจำนวนที่เหลือของแต่ละชุด' },
+  { value: 'GIFT', tone: 'sky', icon: 'mdi-gift-outline', title: 'ของขวัญชุด A / B', short: 'ชุดของขวัญ', hint: 'ทุกคนที่เช็คอินได้สิทธิ์ลุ้น 1 ชุด กดลุ้นเองในมือถือ (หรือสแกนที่จุดแจกของ ระบบสุ่มให้) สุ่มตามจำนวนที่เหลือของแต่ละชุด' },
   { value: 'LUCKY', tone: 'mint', icon: 'mdi-ticket-confirmation-outline', title: 'รางวัลจับฉลาก', short: 'รางวัลจับฉลาก', hint: 'สุ่มบนเวทีจากคนที่เช็คอินแล้ว 1 คนได้ครั้งเดียวต่องาน' },
   { value: 'GRAND', tone: 'gold', icon: 'mdi-trophy-outline', title: 'รางวัลใหญ่', short: 'รางวัลใหญ่', hint: 'สุ่มแยก หรือบันทึกผลที่ผู้บริหารจับเอง ได้แม้เคยถูกจับฉลากแล้ว' }
 ]
@@ -126,10 +126,15 @@ async function remove(p) {
 }
 
 async function backfill() {
+  if (!await swal.confirm({
+    title: 'สุ่มของขวัญให้คนที่ยังไม่กดลุ้น?',
+    text: 'ทุกคนที่เช็คอินแล้วแต่ยังไม่ได้กดลุ้นในมือถือ จะถูกสุ่มชุดของขวัญให้ทันที (ใช้ตอนท้ายงาน หรือหลังเพิ่มจำนวนของขวัญ)',
+    confirmText: 'สุ่มให้เลย'
+  })) return
   busy.value = true
   try {
     const r = (await drawService.giftBackfill(ev.eventId)).data
-    toast.ok(`แจกเพิ่ม ${r.assigned} คน${r.notAssigned ? ` · ของไม่พอ ${r.notAssigned} คน` : ''}`)
+    toast.ok(`สุ่มให้ ${r.assigned} คน${r.notAssigned ? ` · ของไม่พอ ${r.notAssigned} คน` : ''}`)
     await load()
   } catch (e) { toast.error(e) } finally { busy.value = false }
 }

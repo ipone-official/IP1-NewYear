@@ -8,7 +8,7 @@
       </div>
       <div class="hello mt-5">สวัสดี</div>
       <h1 class="name">{{ p.fullName }}</h1>
-      <div class="sub">{{ p.empCode }} · {{ p.department || '-' }}</div>
+      <div class="sub">{{ codeDept(p.empCode, p.department) }}</div>
     </section>
 
     <div class="px-4 body">
@@ -26,7 +26,7 @@
             <span class="zoom"><v-icon size="16">mdi-arrow-expand</v-icon></span>
           </button>
           <div class="qr-title">QR ประจำตัว</div>
-          <div class="qr-hint">ยื่นให้เจ้าหน้าที่สแกนที่ทางเข้า<br>แตะที่ QR เพื่อแสดงเต็มจอ</div>
+          <div class="qr-hint">สแกนที่ตู้เช็คอิน หรือยื่นให้เจ้าหน้าที่ที่ทางเข้า<br>แตะที่ QR เพื่อแสดงเต็มจอ</div>
           <div v-if="offline" class="offline"><v-icon size="15">mdi-wifi-off</v-icon>ไม่มีสัญญาณ แสดงบัตรที่บันทึกไว้ในเครื่อง</div>
         </div>
         <div class="pass-bottom">
@@ -40,13 +40,15 @@
         </div>
       </div>
 
+      <GiftSpin v-if="p.giftRight && p.eventId" :event-id="p.eventId" @start="markSpin" @done="onSpun" />
+
       <div v-if="current.length" class="mt-7">
         <div class="section-title">รางวัลของคุณในงานนี้</div>
         <div class="d-flex flex-column ga-3">
           <PrizeTicket v-for="d in current" :key="d.drawId" :item="d" />
         </div>
       </div>
-      <div v-else-if="p.checkinAt" class="empty mt-7">
+      <div v-else-if="p.checkinAt && !p.giftRight" class="empty mt-7">
         <v-icon color="primary" size="28">mdi-ticket-confirmation-outline</v-icon>
         <div class="text-body-2 mt-2">ยังไม่มีรางวัล ติดตามการจับฉลากบนเวทีได้เลย</div>
       </div>
@@ -64,7 +66,7 @@
       </v-card>
     </v-dialog>
 
-    <QrFullscreen v-model="full" :value="me.personalQr" :name="p.fullName" :sub="`${p.empCode} · ${p.department || '-'}`" />
+    <QrFullscreen v-model="full" :value="me.personalQr" :name="p.fullName" :sub="codeDept(p.empCode, p.department)" />
 
     <Teleport to="body"><div v-if="fx" class="fx"><Confetti :key="fx" /></div></Teleport>
 
@@ -95,7 +97,7 @@ import { meService } from '@/services/api'
 import { useRealtime } from '@/composables/useRealtime'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { fmtDate, fmtTime } from '@/utils/format'
+import { fmtDate, fmtTime, codeDept } from '@/utils/format'
 import { haptic } from '@/utils/haptics'
 import { msg } from '@/messages/th'
 import QrImage from '@/components/common/QrImage.vue'
@@ -103,6 +105,7 @@ import QrScanner from '@/components/common/QrScanner.vue'
 import PrizeTicket from '@/components/common/PrizeTicket.vue'
 import Confetti from '@/components/common/Confetti.vue'
 import QrFullscreen from '@/components/me/QrFullscreen.vue'
+import GiftSpin from '@/components/me/GiftSpin.vue'
 import { qrDark } from '@/theme'
 
 const toast = useToast()
@@ -146,6 +149,15 @@ async function load() {
   }
 }
 
+// เปิดกล่องแล้ว: โปรยพลุ ค้างผลไว้ให้อ่านสักครู่ แล้วโหลดใหม่ให้เห็นบัตรรับของพร้อม QR
+let spinAt = 0
+const markSpin = () => { spinAt = Date.now() }
+function onSpun() {
+  fx.value++
+  setTimeout(() => { fx.value = 0 }, 5200)
+  setTimeout(() => load().catch(() => {}), 2600)
+}
+
 function openFull() { haptic.tap(); full.value = true }
 
 // ตอนถูกสแกนเช็คอิน: สั่น + ป้ายเด้งเป็นสีเขียว + พลุ
@@ -182,7 +194,9 @@ useRealtime(eventId, async m => {
     const was = !!p.value.checkinAt
     await load()
     if (!was && p.value.checkinAt) celebrateCheckin()
-  } else if (['claim', 'drawVoid', 'checkinCancel'].includes(m.type) && m.data.empCode === mine) {
+  } else if (m.type === 'spin' && m.data.empCode === mine && Date.now() - spinAt < 8000) {
+    // กดลุ้นจากเครื่องนี้เอง: รอให้แอนิเมชันเปิดกล่องจบก่อน (onSpun โหลดให้)
+  } else if (['claim', 'drawVoid', 'checkinCancel', 'spin'].includes(m.type) && m.data.empCode === mine) {
     await load()
   } else if (m.type === 'gift' || m.type === 'reconnected') {
     await load()

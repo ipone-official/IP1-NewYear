@@ -13,7 +13,8 @@ public sealed class AppUserDto
     public DateTime UpdatedAt { get; set; }
 }
 
-public sealed record AppUserSave([Required, MaxLength(100)] string UserName, [Required] string Role);
+/// <summary>UserName = รหัสพนักงาน</summary>
+public sealed record AppUserSave([Required, MaxLength(10)] string UserName, [Required] string Role);
 
 public sealed class AuditLogDto
 {
@@ -44,7 +45,7 @@ public sealed class AppUserService(IAppUserRepository repo)
     public Task SaveAsync(AppUserSave b, string user, CancellationToken ct)
     {
         if (b.Role is not (Roles.Admin or Roles.Staff)) throw new AppException("สิทธิ์ต้องเป็น ADMIN หรือ STAFF");
-        return repo.SaveAsync(b with { UserName = b.UserName.Trim().ToLowerInvariant() }, user, ct);
+        return repo.SaveAsync(b with { UserName = NewYear.Core.Features.Auth.Identity.EmpCode(b.UserName) }, user, ct);
     }
 
     public Task DeleteAsync(string userName, string user, CancellationToken ct) => repo.DeleteAsync(userName, user, ct);

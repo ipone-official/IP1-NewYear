@@ -1,68 +1,10 @@
--- Employee (รายชื่อพนักงาน) + DeptSite / EmpSite (แยกฝั่ง)
+-- Employee (รายชื่อพนักงาน)  HR นำเข้าและจัดการเอง  ฝั่ง (FAC/HQ/NONE) อยู่ที่ M_Employee.Site
+-- เลขบัตรประชาชนไม่เคยเข้ามาถึง SQL: API แปลงเป็น HMAC (CitizenHash) + 4 ตัวท้ายก่อนส่งมา
 
+-- ของเดิมที่เลิกใช้ (ดึงจาก AD / ฝั่งตามแผนก)
 IF OBJECT_ID('dbo.sp_sync_Employee','P') IS NOT NULL DROP PROCEDURE dbo.sp_sync_Employee;
-GO
-CREATE PROCEDURE dbo.sp_sync_Employee
-    @UpdatedBy nvarchar(50)
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-
-    -- ดึงเฉพาะรหัสพนักงาน 00xxxx (ตัด vendor) และตัดแถวซ้ำ (1 คนมีหลายบัญชี AD เลือกแถวที่มีอีเมล)
-    SELECT EmpCode, FullName, SamAccount, Email, Company, Department
-    INTO #src
-    FROM (
-        SELECT LTRIM(RTRIM(EmployeeId)) AS EmpCode,
-               LTRIM(RTRIM(FullName))   AS FullName,
-               SamAccount,
-               NULLIF(LTRIM(RTRIM(Email)), N'')      AS Email,
-               NULLIF(LTRIM(RTRIM(Company)), N'')    AS Company,
-               NULLIF(LTRIM(RTRIM(Department)), N'') AS Department,
-               ROW_NUMBER() OVER (PARTITION BY LTRIM(RTRIM(EmployeeId))
-                                  ORDER BY CASE WHEN ISNULL(Email, N'') = N'' THEN 1 ELSE 0 END, SamAccount) AS rn
-        FROM IP1PORTAL.dbo.M_UserAd WITH (NOLOCK)
-        WHERE LTRIM(RTRIM(EmployeeId)) LIKE N'00[0-9][0-9][0-9][0-9]'
-    ) s
-    WHERE rn = 1;
-
-    DECLARE @Inserted int, @Updated int, @Missing int;
-
-    BEGIN TRY
-        BEGIN TRAN;
-
-        UPDATE e
-        SET FullName = s.FullName, SamAccount = s.SamAccount, Email = s.Email, Company = s.Company,
-            Department = s.Department, Source = N'AD', InSource = 1, SyncedAt = SYSDATETIME(),
-            UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME()
-        FROM dbo.M_Employee e
-        JOIN #src s ON s.EmpCode = e.EmpCode;
-        SET @Updated = @@ROWCOUNT;
-
-        INSERT INTO dbo.M_Employee (EmpCode, FullName, SamAccount, Email, Company, Department, Source, InSource, SyncedAt, CreatedBy)
-        SELECT s.EmpCode, s.FullName, s.SamAccount, s.Email, s.Company, s.Department, N'AD', 1, SYSDATETIME(), @UpdatedBy
-        FROM #src s
-        WHERE NOT EXISTS (SELECT 1 FROM dbo.M_Employee e WHERE e.EmpCode = s.EmpCode);
-        SET @Inserted = @@ROWCOUNT;
-
-        -- คนที่หายไปจาก AD (อาจลาออก) ทำเครื่องหมายไว้ ไม่ลบ ไม่ปิดเอง ให้แอดมินตัดสิน
-        UPDATE e SET InSource = 0, UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME()
-        FROM dbo.M_Employee e
-        WHERE e.Source = N'AD' AND e.InSource = 1
-          AND NOT EXISTS (SELECT 1 FROM #src s WHERE s.EmpCode = e.EmpCode);
-        SET @Missing = @@ROWCOUNT;
-
-        INSERT INTO dbo.T_AuditLog (Action, Detail, ActionBy)
-        VALUES (N'EMP_SYNC', CONCAT(N'insert=', @Inserted, N' update=', @Updated, N' missing=', @Missing), @UpdatedBy);
-        COMMIT;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK;
-        THROW;
-    END CATCH
-
-    SELECT (SELECT COUNT(*) FROM #src) AS SourceCount, @Inserted AS Inserted, @Updated AS Updated, @Missing AS Missing;
-END
+IF OBJECT_ID('dbo.sp_get_DeptSite','P') IS NOT NULL DROP PROCEDURE dbo.sp_get_DeptSite;
+IF OBJECT_ID('dbo.sp_update_DeptSite','P') IS NOT NULL DROP PROCEDURE dbo.sp_update_DeptSite;
 GO
 
 IF OBJECT_ID('dbo.sp_get_Employee','P') IS NOT NULL DROP PROCEDURE dbo.sp_get_Employee;
@@ -79,14 +21,13 @@ CREATE PROCEDURE dbo.sp_get_Employee
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT v.EmpCode, v.FullName, v.SamAccount, v.Email, v.Company, v.Department, v.Source, v.InSource, v.IsActive,
-           v.Site, v.SiteFrom, es.Note AS SiteNote,
+    SELECT v.EmpCode, v.FullName, v.Email, v.Phone, v.CitizenLast4, v.Department, v.Source, v.IsActive,
+           v.Site, v.SiteFrom,
            c.CheckinAt, c.Method AS CheckinMethod,
            COUNT(*) OVER() AS TotalRows
     FROM dbo.vw_EmployeeSite v
-    LEFT JOIN dbo.M_EmpSite es ON es.EmpCode = v.EmpCode AND es.IsActive = 1
     LEFT JOIN dbo.T_Checkin c ON c.EventId = @EventId AND c.EmpCode = v.EmpCode AND c.IsActive = 1
-    WHERE (@Keyword IS NULL OR v.EmpCode LIKE @Keyword + N'%' OR v.FullName LIKE N'%' + @Keyword + N'%' OR v.SamAccount LIKE @Keyword + N'%')
+    WHERE (@Keyword IS NULL OR v.EmpCode LIKE @Keyword + N'%' OR v.FullName LIKE N'%' + @Keyword + N'%' OR v.Phone LIKE N'%' + @Keyword + N'%')
       AND (@Site IS NULL OR (@Site = N'UNSET' AND v.Site IS NULL) OR v.Site = @Site)
       AND (@Department IS NULL OR ISNULL(v.Department, N'') = @Department)
       AND (@CheckedIn IS NULL OR (@CheckedIn = 1 AND c.CheckinId IS NOT NULL) OR (@CheckedIn = 0 AND c.CheckinId IS NULL))
@@ -98,38 +39,31 @@ GO
 
 IF OBJECT_ID('dbo.sp_get_EmployeeLogin','P') IS NOT NULL DROP PROCEDURE dbo.sp_get_EmployeeLogin;
 GO
+-- ข้อมูลสำหรับตรวจรหัสผ่าน (API เทียบ CitizenHash / Phone เอง) + สิทธิ์แอดมิน/เจ้าหน้าที่
 CREATE PROCEDURE dbo.sp_get_EmployeeLogin
-    @SamAccount nvarchar(100) = NULL,
-    @EmpCode    nvarchar(10)  = NULL
+    @EmpCode nvarchar(10)
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- คนที่ไม่ได้อยู่ใน M_Employee แต่เป็นแอดมิน/staff ก็ login ได้ (ไม่มี EmpCode)
-    SELECT TOP 1 x.EmpCode, x.FullName, x.SamAccount, x.Email, x.Department, x.Site, x.IsActive, x.Role
-    FROM (
-        SELECT v.EmpCode, v.FullName, v.SamAccount, v.Email, v.Department, v.Site, v.IsActive, u.Role, 1 AS Ord
-        FROM dbo.vw_EmployeeSite v
-        LEFT JOIN dbo.M_AppUser u ON u.UserName = v.SamAccount AND u.IsActive = 1
-        WHERE (@SamAccount IS NOT NULL AND v.SamAccount = @SamAccount)
-           OR (@EmpCode IS NOT NULL AND v.EmpCode = @EmpCode)
-        UNION ALL
-        SELECT NULL, u.UserName, u.UserName, NULL, NULL, NULL, CAST(1 AS bit), u.Role, 2
-        FROM dbo.M_AppUser u
-        WHERE u.IsActive = 1 AND @SamAccount IS NOT NULL AND u.UserName = @SamAccount
-    ) x
-    ORDER BY x.Ord, CASE WHEN x.IsActive = 1 THEN 0 ELSE 1 END;
+    SELECT e.EmpCode, e.FullName, e.Email, e.Phone, e.Department, e.Site, e.IsActive, e.CitizenHash, u.Role
+    FROM dbo.M_Employee e
+    LEFT JOIN dbo.M_AppUser u ON u.UserName = e.EmpCode AND u.IsActive = 1
+    WHERE e.EmpCode = @EmpCode;
 END
 GO
 
 IF OBJECT_ID('dbo.sp_create_Employee','P') IS NOT NULL DROP PROCEDURE dbo.sp_create_Employee;
 GO
 CREATE PROCEDURE dbo.sp_create_Employee
-    @EmpCode    nvarchar(10),
-    @FullName   nvarchar(200),
-    @Department nvarchar(200) = NULL,
-    @Email      nvarchar(200) = NULL,
-    @Site       nvarchar(10)  = NULL,
-    @CreatedBy  nvarchar(50)
+    @EmpCode      nvarchar(10),
+    @FullName     nvarchar(200),
+    @Department   nvarchar(200) = NULL,
+    @Email        nvarchar(200) = NULL,
+    @Phone        nvarchar(20)  = NULL,
+    @CitizenHash  varbinary(32) = NULL,
+    @CitizenLast4 nvarchar(4)   = NULL,
+    @Site         nvarchar(10)  = NULL,
+    @CreatedBy    nvarchar(50)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -138,10 +72,9 @@ BEGIN
     IF @Site IS NOT NULL AND @Site NOT IN (N'FAC', N'HQ', N'NONE') THROW 50001, N'ฝั่งไม่ถูกต้อง', 1;
     BEGIN TRY
         BEGIN TRAN;
-        INSERT INTO dbo.M_Employee (EmpCode, FullName, Email, Department, Source, InSource, CreatedBy)
-        VALUES (@EmpCode, @FullName, NULLIF(@Email, N''), NULLIF(@Department, N''), N'MANUAL', 1, @CreatedBy);
-        IF @Site IS NOT NULL
-            INSERT INTO dbo.M_EmpSite (EmpCode, Site, Note, CreatedBy) VALUES (@EmpCode, @Site, N'เพิ่มเอง', @CreatedBy);
+        INSERT INTO dbo.M_Employee (EmpCode, FullName, Email, Phone, CitizenHash, CitizenLast4, Department, Site, Source, InSource, CreatedBy)
+        VALUES (@EmpCode, @FullName, NULLIF(@Email, N''), NULLIF(@Phone, N''), @CitizenHash, NULLIF(@CitizenLast4, N''),
+                NULLIF(@Department, N''), @Site, N'MANUAL', 1, @CreatedBy);
         INSERT INTO dbo.T_AuditLog (Action, RefKey, Detail, ActionBy) VALUES (N'EMP_CREATE', @EmpCode, @FullName, @CreatedBy);
         COMMIT;
     END TRY
@@ -155,11 +88,16 @@ GO
 IF OBJECT_ID('dbo.sp_update_Employee','P') IS NOT NULL DROP PROCEDURE dbo.sp_update_Employee;
 GO
 CREATE PROCEDURE dbo.sp_update_Employee
-    @EmpCode   nvarchar(10),
-    @IsActive  bit,
-    @Site      nvarchar(10) = NULL,   -- NULL = ใช้ค่าของแผนก
-    @Note      nvarchar(500) = NULL,
-    @UpdatedBy nvarchar(50)
+    @EmpCode      nvarchar(10),
+    @FullName     nvarchar(200),
+    @Department   nvarchar(200) = NULL,
+    @Email        nvarchar(200) = NULL,
+    @Phone        nvarchar(20)  = NULL,
+    @CitizenHash  varbinary(32) = NULL,  -- NULL = ไม่เปลี่ยนเลขบัตร
+    @CitizenLast4 nvarchar(4)   = NULL,
+    @Site         nvarchar(10)  = NULL,
+    @IsActive     bit,
+    @UpdatedBy    nvarchar(50)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -168,19 +106,16 @@ BEGIN
     IF @Site IS NOT NULL AND @Site NOT IN (N'FAC', N'HQ', N'NONE') THROW 50001, N'ฝั่งไม่ถูกต้อง', 1;
     BEGIN TRY
         BEGIN TRAN;
-        UPDATE dbo.M_Employee SET IsActive = @IsActive, UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME()
+        UPDATE dbo.M_Employee
+        SET FullName = @FullName, Department = NULLIF(@Department, N''), Email = NULLIF(@Email, N''), Phone = NULLIF(@Phone, N''),
+            CitizenHash = ISNULL(@CitizenHash, CitizenHash),
+            CitizenLast4 = CASE WHEN @CitizenHash IS NULL THEN CitizenLast4 ELSE NULLIF(@CitizenLast4, N'') END,
+            Site = @Site, IsActive = @IsActive, UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME()
         WHERE EmpCode = @EmpCode;
-
-        IF @Site IS NULL
-            DELETE FROM dbo.M_EmpSite WHERE EmpCode = @EmpCode;
-        ELSE IF EXISTS (SELECT 1 FROM dbo.M_EmpSite WHERE EmpCode = @EmpCode)
-            UPDATE dbo.M_EmpSite SET Site = @Site, Note = @Note, IsActive = 1, UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME()
-            WHERE EmpCode = @EmpCode;
-        ELSE
-            INSERT INTO dbo.M_EmpSite (EmpCode, Site, Note, CreatedBy) VALUES (@EmpCode, @Site, @Note, @UpdatedBy);
-
         INSERT INTO dbo.T_AuditLog (Action, RefKey, Detail, ActionBy)
-        VALUES (N'EMP_UPDATE', @EmpCode, CONCAT(N'active=', @IsActive, N' site=', ISNULL(@Site, N'(แผนก)')), @UpdatedBy);
+        VALUES (N'EMP_UPDATE', @EmpCode,
+                CONCAT(N'active=', @IsActive, N' site=', ISNULL(@Site, N'-'), CASE WHEN @CitizenHash IS NULL THEN N'' ELSE N' citizen=changed' END),
+                @UpdatedBy);
         COMMIT;
     END TRY
     BEGIN CATCH
@@ -190,10 +125,77 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID('dbo.sp_import_Employee','P') IS NOT NULL DROP PROCEDURE dbo.sp_import_Employee;
+GO
+-- นำเข้าจากไฟล์ของ HR: มีรหัสอยู่แล้ว = อัปเดต, ยังไม่มี = เพิ่ม
+-- ช่องที่ว่างในไฟล์ = คงค่าเดิมไว้ (ยกเว้นชื่อ ที่ต้องมีเสมอ)
+CREATE PROCEDURE dbo.sp_import_Employee
+    @Json      nvarchar(max),   -- [{"empCode","fullName","department","email","phone","citizenHash"(hex),"citizenLast4","site"}]
+    @UpdatedBy nvarchar(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    SELECT EmpCode, FullName, Department, Email, Phone, CitizenLast4, Site,
+           CASE WHEN CitizenHex IS NULL THEN NULL ELSE CONVERT(varbinary(32), CitizenHex, 2) END AS CitizenHash
+    INTO #in
+    FROM (
+        SELECT LTRIM(RTRIM(empCode)) AS EmpCode,
+               NULLIF(LTRIM(RTRIM(fullName)), N'')     AS FullName,
+               NULLIF(LTRIM(RTRIM(department)), N'')   AS Department,
+               NULLIF(LTRIM(RTRIM(email)), N'')        AS Email,
+               NULLIF(LTRIM(RTRIM(phone)), N'')        AS Phone,
+               NULLIF(LTRIM(RTRIM(citizenHash)), N'')  AS CitizenHex,
+               NULLIF(LTRIM(RTRIM(citizenLast4)), N'') AS CitizenLast4,
+               NULLIF(UPPER(LTRIM(RTRIM(site))), N'')  AS Site,
+               ROW_NUMBER() OVER (PARTITION BY LTRIM(RTRIM(empCode)) ORDER BY (SELECT NULL)) AS rn
+        FROM OPENJSON(@Json) WITH (
+            empCode nvarchar(10) '$.empCode', fullName nvarchar(200) '$.fullName', department nvarchar(200) '$.department',
+            email nvarchar(200) '$.email', phone nvarchar(20) '$.phone', citizenHash nvarchar(64) '$.citizenHash',
+            citizenLast4 nvarchar(4) '$.citizenLast4', site nvarchar(10) '$.site')
+        WHERE NULLIF(LTRIM(RTRIM(empCode)), N'') IS NOT NULL
+    ) x WHERE rn = 1;
+
+    IF EXISTS (SELECT 1 FROM #in WHERE Site IS NOT NULL AND Site NOT IN (N'FAC', N'HQ', N'NONE'))
+        THROW 50001, N'ฝั่งไม่ถูกต้อง (ใช้ FAC, HQ หรือ NONE)', 1;
+    IF EXISTS (SELECT 1 FROM #in i WHERE i.FullName IS NULL AND NOT EXISTS (SELECT 1 FROM dbo.M_Employee e WHERE e.EmpCode = i.EmpCode))
+        THROW 50001, N'พนักงานใหม่ต้องมีชื่อ', 1;
+
+    DECLARE @Inserted int, @Updated int;
+    BEGIN TRY
+        BEGIN TRAN;
+        UPDATE e
+        SET FullName = ISNULL(i.FullName, e.FullName), Department = ISNULL(i.Department, e.Department),
+            Email = ISNULL(i.Email, e.Email), Phone = ISNULL(i.Phone, e.Phone),
+            CitizenHash = ISNULL(i.CitizenHash, e.CitizenHash),
+            CitizenLast4 = CASE WHEN i.CitizenHash IS NULL THEN e.CitizenLast4 ELSE i.CitizenLast4 END,
+            Site = ISNULL(i.Site, e.Site), UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME()
+        FROM dbo.M_Employee e JOIN #in i ON i.EmpCode = e.EmpCode;
+        SET @Updated = @@ROWCOUNT;
+
+        INSERT INTO dbo.M_Employee (EmpCode, FullName, Department, Email, Phone, CitizenHash, CitizenLast4, Site, Source, InSource, CreatedBy)
+        SELECT i.EmpCode, i.FullName, i.Department, i.Email, i.Phone, i.CitizenHash, i.CitizenLast4, i.Site, N'IMPORT', 1, @UpdatedBy
+        FROM #in i
+        WHERE NOT EXISTS (SELECT 1 FROM dbo.M_Employee e WHERE e.EmpCode = i.EmpCode);
+        SET @Inserted = @@ROWCOUNT;
+
+        INSERT INTO dbo.T_AuditLog (Action, Detail, ActionBy)
+        VALUES (N'EMP_IMPORT', CONCAT(N'insert=', @Inserted, N' update=', @Updated), @UpdatedBy);
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        THROW;
+    END CATCH
+
+    SELECT @Inserted AS Inserted, @Updated AS Updated;
+END
+GO
+
 IF OBJECT_ID('dbo.sp_update_EmpSite','P') IS NOT NULL DROP PROCEDURE dbo.sp_update_EmpSite;
 GO
--- กำหนดฝั่งรายคนทีละหลายคน (เลือกหลายคน / import ไฟล์)
--- site: FAC / HQ / NONE = กำหนดเอง, DEPT = กลับไปใช้ค่าของแผนก
+-- กำหนดฝั่งหลายคนพร้อมกัน (เลือกจากตาราง)
 CREATE PROCEDURE dbo.sp_update_EmpSite
     @Json      nvarchar(max),   -- [{"empCode":"003796","site":"FAC"}, ...]
     @UpdatedBy nvarchar(50)
@@ -211,8 +213,8 @@ BEGIN
         WHERE NULLIF(LTRIM(RTRIM(empCode)), N'') IS NOT NULL
     ) x WHERE rn = 1;
 
-    IF EXISTS (SELECT 1 FROM #in WHERE Site IS NULL OR Site NOT IN (N'FAC', N'HQ', N'NONE', N'DEPT'))
-        THROW 50001, N'ฝั่งไม่ถูกต้อง (ใช้ FAC, HQ, NONE หรือ DEPT)', 1;
+    IF EXISTS (SELECT 1 FROM #in WHERE Site IS NULL OR Site NOT IN (N'FAC', N'HQ', N'NONE'))
+        THROW 50001, N'ฝั่งไม่ถูกต้อง (ใช้ FAC, HQ หรือ NONE)', 1;
 
     SELECT i.EmpCode INTO #missing FROM #in i
     WHERE NOT EXISTS (SELECT 1 FROM dbo.M_Employee e WHERE e.EmpCode = i.EmpCode);
@@ -220,22 +222,14 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRAN;
-        DELETE es FROM dbo.M_EmpSite es JOIN #in i ON i.EmpCode = es.EmpCode WHERE i.Site = N'DEPT';
-
-        UPDATE es SET Site = i.Site, IsActive = 1, UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME()
-        FROM dbo.M_EmpSite es JOIN #in i ON i.EmpCode = es.EmpCode
-        WHERE i.Site <> N'DEPT';
-
-        INSERT INTO dbo.M_EmpSite (EmpCode, Site, CreatedBy)
-        SELECT i.EmpCode, i.Site, @UpdatedBy FROM #in i
-        WHERE i.Site <> N'DEPT' AND NOT EXISTS (SELECT 1 FROM dbo.M_EmpSite es WHERE es.EmpCode = i.EmpCode);
+        UPDATE e SET Site = i.Site, UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME()
+        FROM dbo.M_Employee e JOIN #in i ON i.EmpCode = e.EmpCode;
 
         INSERT INTO dbo.T_AuditLog (Action, Detail, ActionBy)
         VALUES (N'EMP_SITE', CONCAT(N'rows=', (SELECT COUNT(*) FROM #in),
                                     N' FAC=', (SELECT COUNT(*) FROM #in WHERE Site = N'FAC'),
                                     N' HQ=', (SELECT COUNT(*) FROM #in WHERE Site = N'HQ'),
-                                    N' NONE=', (SELECT COUNT(*) FROM #in WHERE Site = N'NONE'),
-                                    N' DEPT=', (SELECT COUNT(*) FROM #in WHERE Site = N'DEPT')), @UpdatedBy);
+                                    N' NONE=', (SELECT COUNT(*) FROM #in WHERE Site = N'NONE')), @UpdatedBy);
         COMMIT;
     END TRY
     BEGIN CATCH
@@ -249,76 +243,6 @@ BEGIN
 END
 GO
 
-IF OBJECT_ID('dbo.sp_get_DeptSite','P') IS NOT NULL DROP PROCEDURE dbo.sp_get_DeptSite;
-GO
-CREATE PROCEDURE dbo.sp_get_DeptSite
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SELECT d.Department, d.EmpCount, d.OverrideCount, ds.Site,
-           CASE
-               WHEN d.Department LIKE N'%-BP-%' THEN N'FAC'
-               WHEN d.Department LIKE N'%-HO-NDN-%' THEN NULL
-               WHEN d.Department LIKE N'%-HO-%' THEN N'HQ'
-               WHEN UNICODE(LEFT(d.Department, 1)) BETWEEN 3584 AND 3711 THEN N'FAC'   -- ชื่อแผนกภาษาไทย (สายผลิต)
-               ELSE NULL
-           END AS SuggestSite,
-           ds.UpdatedBy, ISNULL(ds.UpdatedAt, ds.CreatedAt) AS UpdatedAt
-    FROM (
-        SELECT ISNULL(e.Department, N'') AS Department,
-               COUNT(*) AS EmpCount,
-               SUM(CASE WHEN es.EmpCode IS NOT NULL THEN 1 ELSE 0 END) AS OverrideCount
-        FROM dbo.M_Employee e
-        LEFT JOIN dbo.M_EmpSite es ON es.EmpCode = e.EmpCode AND es.IsActive = 1
-        WHERE e.IsActive = 1
-        GROUP BY ISNULL(e.Department, N'')
-    ) d
-    LEFT JOIN dbo.M_DeptSite ds ON ds.Department = d.Department AND ds.IsActive = 1
-    ORDER BY CASE WHEN ds.Site IS NULL THEN 0 ELSE 1 END, d.EmpCount DESC, d.Department;
-END
-GO
-
-IF OBJECT_ID('dbo.sp_update_DeptSite','P') IS NOT NULL DROP PROCEDURE dbo.sp_update_DeptSite;
-GO
-CREATE PROCEDURE dbo.sp_update_DeptSite
-    @Json      nvarchar(max),   -- [{"department":"IP1-BP-PDD","site":"FAC"}, ...] site ว่าง = ล้างค่า
-    @UpdatedBy nvarchar(50)
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-
-    SELECT ISNULL(department, N'') AS Department, NULLIF(site, N'') AS Site
-    INTO #in
-    FROM OPENJSON(@Json) WITH (department nvarchar(200) '$.department', site nvarchar(10) '$.site');
-
-    IF EXISTS (SELECT 1 FROM #in WHERE Site IS NOT NULL AND Site NOT IN (N'FAC', N'HQ', N'NONE'))
-        THROW 50001, N'ฝั่งไม่ถูกต้อง', 1;
-
-    BEGIN TRY
-        BEGIN TRAN;
-        DELETE ds FROM dbo.M_DeptSite ds JOIN #in i ON i.Department = ds.Department WHERE i.Site IS NULL;
-
-        UPDATE ds SET Site = i.Site, IsActive = 1, UpdatedBy = @UpdatedBy, UpdatedAt = SYSDATETIME()
-        FROM dbo.M_DeptSite ds JOIN #in i ON i.Department = ds.Department
-        WHERE i.Site IS NOT NULL;
-
-        INSERT INTO dbo.M_DeptSite (Department, Site, CreatedBy)
-        SELECT i.Department, i.Site, @UpdatedBy FROM #in i
-        WHERE i.Site IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.M_DeptSite ds WHERE ds.Department = i.Department);
-
-        INSERT INTO dbo.T_AuditLog (Action, Detail, ActionBy)
-        VALUES (N'DEPT_SITE', CONCAT(N'rows=', (SELECT COUNT(*) FROM #in)), @UpdatedBy);
-        COMMIT;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK;
-        THROW;
-    END CATCH
-    SELECT COUNT(*) AS Affected FROM #in;
-END
-GO
-
 IF OBJECT_ID('dbo.sp_get_Me','P') IS NOT NULL DROP PROCEDURE dbo.sp_get_Me;
 GO
 CREATE PROCEDURE dbo.sp_get_Me
@@ -328,7 +252,11 @@ BEGIN
     SET NOCOUNT ON;
     SELECT v.EmpCode, v.FullName, v.Department, v.Email, v.Site, v.IsActive,
            ev.EventId, ev.EventName, ev.EventDate, ev.Venue, ev.Status AS EventStatus,
-           c.CheckinAt
+           c.CheckinAt,
+           CAST(CASE WHEN c.CheckinAt IS NOT NULL
+                      AND NOT EXISTS (SELECT 1 FROM dbo.T_Draw d JOIN dbo.M_Prize p ON p.PrizeId = d.PrizeId
+                                      WHERE d.EventId = ev.EventId AND d.EmpCode = v.EmpCode AND d.Status <> N'VOID' AND p.PrizeType = N'GIFT')
+                      AND dbo.fn_GiftLeft(ev.EventId) > 0 THEN 1 ELSE 0 END AS bit) AS GiftRight
     FROM dbo.vw_EmployeeSite v
     OUTER APPLY (
         SELECT TOP 1 e.EventId, e.EventName, e.EventDate, e.Venue, e.Status

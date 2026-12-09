@@ -52,6 +52,14 @@ public sealed class QrTokenService(IConfiguration config) : IQrTokenService
     public string RotatingToken(int eventId, DateTimeOffset now) => Sign($"R|{eventId}|{now.ToUnixTimeSeconds() / RotateSeconds}");
     public string MagicLinkToken(string empCode, DateTimeOffset expires) => Sign($"L|{empCode}|{expires.ToUnixTimeSeconds()}");
 
+    // แบบสั้นสำหรับ SMS (ข้อความยิ่งยาวยิ่งเสียเครดิต): วันหมดอายุนับเป็นวัน, ลายเซ็น 9 ไบต์ (72 บิต พอสำหรับลิงก์ส่วนตัว)
+    public string ShortLinkToken(string empCode, DateTimeOffset expires)
+    {
+        var bytes = Encoding.UTF8.GetBytes($"S|{empCode}|{expires.ToUnixTimeSeconds() / 86400}");
+        return $"{Base64UrlEncoder.Encode(bytes)}.{Base64UrlEncoder.Encode(Mac(bytes)[..ShortMac])}";
+    }
+    private const int ShortMac = 9;
+
     public QrToken? Read(string? token)
     {
         if (string.IsNullOrWhiteSpace(token)) return null;
@@ -65,9 +73,14 @@ public sealed class QrTokenService(IConfiguration config) : IQrTokenService
         {
             var payloadBytes = Base64UrlEncoder.DecodeBytes(token[..dot]);
             var sig = Base64UrlEncoder.DecodeBytes(token[(dot + 1)..]);
+            var parts = Encoding.UTF8.GetString(payloadBytes).Split('|');
+            if (sig.Length == ShortMac && parts[0] == "S" && parts.Length == 3)
+            {
+                if (!CryptographicOperations.FixedTimeEquals(sig, Mac(payloadBytes)[..ShortMac])) return null;
+                return new QrToken('L', parts[1], long.Parse(parts[2]) * 86400 + 86399);
+            }
             if (!CryptographicOperations.FixedTimeEquals(sig, Mac(payloadBytes))) return null;
 
-            var parts = Encoding.UTF8.GetString(payloadBytes).Split('|');
             return parts[0] switch
             {
                 "P" when parts.Length == 2 => new QrToken('P', parts[1], 0),

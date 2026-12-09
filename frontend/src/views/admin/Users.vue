@@ -1,11 +1,11 @@
 <template>
   <div>
-    <PageHead title="สิทธิ์ผู้ใช้" sub="แอดมินทำได้ทุกอย่าง ส่วนเจ้าหน้าที่สแกนเช็คอิน แจกของ และดูภาพรวม/จอใหญ่ได้ เข้าระบบด้วยชื่อผู้ใช้ AD" />
+    <PageHead title="สิทธิ์ผู้ใช้" sub="แอดมินทำได้ทุกอย่าง ส่วนเจ้าหน้าที่สแกนเช็คอิน แจกของ และดูภาพรวม/จอใหญ่ได้ ผู้ใช้ต้องอยู่ในหน้าพนักงานก่อน และเข้าระบบด้วยรหัสพนักงานของตัวเอง" />
 
     <section class="ny-panel mb-3">
       <div class="ny-panel-title"><v-icon size="18" color="primary">mdi-account-plus-outline</v-icon>เพิ่มหรือเปลี่ยนสิทธิ์</div>
       <div class="ny-filters">
-        <v-text-field v-model="form.userName" label="ชื่อผู้ใช้ AD เช่น somchai.k" density="compact" hide-details class="ny-kw" @keyup.enter="form.userName && save()" />
+        <v-text-field v-model="form.userName" label="รหัสพนักงาน เช่น 003796" inputmode="numeric" density="compact" hide-details class="ny-kw" @keyup.enter="form.userName && save()" />
         <v-btn-toggle v-model="form.role" mandatory color="primary" variant="outlined" divided density="compact">
           <v-btn v-for="r in roles" :key="r.value" :value="r.value">{{ r.title }}</v-btn>
         </v-btn-toggle>

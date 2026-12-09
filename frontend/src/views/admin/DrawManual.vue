@@ -65,7 +65,7 @@
               <span class="ny-idx tabular">{{ i + 1 }}</span>
               <span class="ny-who">
                 <span class="ny-nm">{{ r.fullName || r.code }}</span>
-                <span class="ny-meta">{{ r.empCode || r.code }} · {{ r.department || '-' }}</span>
+                <span class="ny-meta">{{ codeDept(r.empCode || r.code, r.department) }}</span>
               </span>
               <span class="ny-pill">{{ issue(r).text }}</span>
               <v-btn icon="mdi-close" size="x-small" variant="text" title="เอาออก" @click="remove(i)" />
@@ -92,7 +92,7 @@
           <ol class="ny-rows">
             <li v-for="(w, i) in saved" :key="w.drawId" class="ny-row ny-st-success">
               <span class="ny-idx tabular">{{ i + 1 }}</span>
-              <span class="ny-who"><span class="ny-nm">{{ w.fullName }}</span><span class="ny-meta">{{ w.empCode }} · {{ w.department || '-' }}</span></span>
+              <span class="ny-who"><span class="ny-nm">{{ w.fullName }}</span><span class="ny-meta">{{ codeDept(w.empCode, w.department) }}</span></span>
               <span class="ny-pill">รอรับของ</span>
             </li>
           </ol>
@@ -104,6 +104,7 @@
 </template>
 
 <script setup>
+import { codeDept } from '@/utils/format'
 // บันทึกผู้ได้รางวัลที่จับฉลากกันเองนอกระบบ (เช่น รางวัลใหญ่ที่ผู้บริหารจับ)
 import { ref, computed, watch, onMounted } from 'vue'
 import { useEventStore } from '@/stores/event'

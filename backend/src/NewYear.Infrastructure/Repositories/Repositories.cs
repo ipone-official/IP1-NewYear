@@ -39,23 +39,20 @@ public sealed class EmployeeRepository(ISqlExecutor db) : IEmployeeRepository
         db.QueryAsync<EmployeeRow>("dbo.sp_get_Employee",
             new { q.Keyword, q.Site, q.Department, q.EventId, q.CheckedIn, q.IsActive, q.Page, q.PageSize }, ct);
 
-    public Task CreateAsync(EmployeeCreate b, string user, CancellationToken ct) =>
-        db.ExecuteAsync("dbo.sp_create_Employee", new { b.EmpCode, b.FullName, b.Department, b.Email, b.Site, CreatedBy = user }, ct);
+    public Task CreateAsync(EmployeeSave b, string user, CancellationToken ct) =>
+        db.ExecuteAsync("dbo.sp_create_Employee", new
+        {
+            b.EmpCode, b.FullName, b.Department, b.Email, b.Phone, b.CitizenHash, b.CitizenLast4, b.Site, CreatedBy = user
+        }, ct);
 
-    public Task UpdateAsync(string empCode, EmployeeUpdate b, string user, CancellationToken ct) =>
-        db.ExecuteAsync("dbo.sp_update_Employee", new { EmpCode = empCode, b.IsActive, b.Site, b.Note, UpdatedBy = user }, ct);
+    public Task UpdateAsync(EmployeeSave b, string user, CancellationToken ct) =>
+        db.ExecuteAsync("dbo.sp_update_Employee", new
+        {
+            b.EmpCode, b.FullName, b.Department, b.Email, b.Phone, b.CitizenHash, b.CitizenLast4, b.Site, b.IsActive, UpdatedBy = user
+        }, ct);
 
-    public async Task<SyncResult> SyncAsync(string user, CancellationToken ct) =>
-        await db.QueryFirstAsync<SyncResult>("dbo.sp_sync_Employee", new { UpdatedBy = user }, ct) ?? new SyncResult();
-
-    public Task<IReadOnlyList<DeptSiteDto>> DeptListAsync(CancellationToken ct) =>
-        db.QueryAsync<DeptSiteDto>("dbo.sp_get_DeptSite", null, ct);
-
-    public async Task<int> DeptSaveAsync(IReadOnlyList<DeptSiteSave> items, string user, CancellationToken ct)
-    {
-        var json = JsonSerializer.Serialize(items.Select(i => new { department = i.Department, site = i.Site }));
-        return await db.QueryFirstAsync<int>("dbo.sp_update_DeptSite", new { Json = json, UpdatedBy = user }, ct);
-    }
+    public async Task<ImportResult> ImportAsync(string json, string user, CancellationToken ct) =>
+        await db.QueryFirstAsync<ImportResult>("dbo.sp_import_Employee", new { Json = json, UpdatedBy = user }, ct) ?? new ImportResult();
 
     public async Task<EmpSiteResult> EmpSiteSaveAsync(IReadOnlyList<EmpSiteSave> items, string user, CancellationToken ct)
     {
@@ -63,8 +60,8 @@ public sealed class EmployeeRepository(ISqlExecutor db) : IEmployeeRepository
         return await db.QueryFirstAsync<EmpSiteResult>("dbo.sp_update_EmpSite", new { Json = json, UpdatedBy = user }, ct) ?? new EmpSiteResult();
     }
 
-    public Task<LoginUser?> LoginAsync(string? samAccount, string? empCode, CancellationToken ct) =>
-        db.QueryFirstAsync<LoginUser>("dbo.sp_get_EmployeeLogin", new { SamAccount = samAccount, EmpCode = empCode }, ct);
+    public Task<LoginUser?> LoginAsync(string empCode, CancellationToken ct) =>
+        db.QueryFirstAsync<LoginUser>("dbo.sp_get_EmployeeLogin", new { EmpCode = empCode }, ct);
 
     public Task<MeRow?> MeAsync(string empCode, CancellationToken ct) =>
         db.QueryFirstAsync<MeRow>("dbo.sp_get_Me", new { EmpCode = empCode }, ct);
@@ -122,6 +119,10 @@ public sealed class DrawRepository(ISqlExecutor db) : IDrawRepository
     public Task<IReadOnlyList<MyDrawDto>> MyAsync(string empCode, CancellationToken ct) =>
         db.QueryAsync<MyDrawDto>("dbo.sp_get_MyDraw", new { EmpCode = empCode }, ct);
 
+    public async Task<GiftSpinRow> GiftSpinAsync(int eventId, string empCode, string user, CancellationToken ct) =>
+        await db.QueryFirstAsync<GiftSpinRow>("dbo.sp_create_GiftSpin", new { EventId = eventId, EmpCode = empCode, CreatedBy = user }, ct)
+        ?? throw new AppException("ไม่พบพนักงาน", 404);
+
     public async Task<BackfillResult> GiftBackfillAsync(int eventId, string user, CancellationToken ct) =>
         await db.QueryFirstAsync<BackfillResult>("dbo.sp_create_DrawGiftBackfill", new { EventId = eventId, CreatedBy = user }, ct) ?? new BackfillResult();
 }
@@ -143,11 +144,11 @@ public sealed class AppUserRepository(ISqlExecutor db) : IAppUserRepository
 
 public sealed class MailQueueRepository(ISqlExecutor db) : IMailQueueRepository
 {
-    public async Task<int> CreateBatchAsync(string site, string user, CancellationToken ct) =>
-        await db.QueryFirstAsync<int>("dbo.sp_create_MailBatch", new { Site = site, CreatedBy = user }, ct);
+    public async Task<int> CreateBatchAsync(string site, string channel, string user, CancellationToken ct) =>
+        await db.QueryFirstAsync<int>("dbo.sp_create_MailBatch", new { Site = site, CreatedBy = user, Channel = channel }, ct);
 
-    public Task<MailBatchDto?> GetBatchAsync(int? batchId, string? site, CancellationToken ct) =>
-        db.QueryFirstAsync<MailBatchDto>("dbo.sp_get_MailBatch", new { BatchId = batchId, Site = site }, ct);
+    public Task<MailBatchDto?> GetBatchAsync(int? batchId, string? site, string channel, CancellationToken ct) =>
+        db.QueryFirstAsync<MailBatchDto>("dbo.sp_get_MailBatch", new { BatchId = batchId, Site = site, Channel = channel }, ct);
 
     public Task<IReadOnlyList<MailFailedDto>> FailedAsync(int batchId, CancellationToken ct) =>
         db.QueryAsync<MailFailedDto>("dbo.sp_get_MailQueueFailed", new { BatchId = batchId }, ct);
@@ -155,8 +156,8 @@ public sealed class MailQueueRepository(ISqlExecutor db) : IMailQueueRepository
     public async Task<int> UpdateBatchAsync(int batchId, string action, string user, CancellationToken ct) =>
         await db.QueryFirstAsync<int>("dbo.sp_update_MailBatch", new { BatchId = batchId, Action = action, UpdatedBy = user }, ct);
 
-    public Task<MailQueueItem?> NextAsync(CancellationToken ct) =>
-        db.QueryFirstAsync<MailQueueItem>("dbo.sp_get_MailQueueNext", new { Take = 1 }, ct);
+    public Task<MailQueueItem?> NextAsync(string channel, CancellationToken ct) =>
+        db.QueryFirstAsync<MailQueueItem>("dbo.sp_get_MailQueueNext", new { Take = 1, Channel = channel }, ct);
 
     public Task MarkAsync(int queueId, string status, string? error, CancellationToken ct) =>
         db.ExecuteAsync("dbo.sp_update_MailQueue", new { QueueId = queueId, Status = status, Error = error }, ct);

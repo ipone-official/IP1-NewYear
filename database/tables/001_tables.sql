@@ -37,35 +37,23 @@ CREATE TABLE dbo.M_Employee (
     IsActive    bit           NOT NULL CONSTRAINT DF_M_Employee_IsActive DEFAULT 1  -- แอดมินปิด = ไม่เข้าร่วม
 );
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_M_Employee_SamAccount')
-    CREATE INDEX IX_M_Employee_SamAccount ON dbo.M_Employee (SamAccount);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_M_Employee_Department')
-    CREATE INDEX IX_M_Employee_Department ON dbo.M_Employee (Department);
+-- 2026-12: เลิกใช้ AD  HR นำเข้ารายชื่อเอง  เข้าระบบด้วยรหัสพนักงาน + เลขบัตรประชาชนหรือเบอร์โทร
+-- เลขบัตรเก็บเฉพาะ HMAC-SHA256 (กุญแจอยู่ใน appsettings Auth:CitizenKey) กับ 4 ตัวท้ายไว้แสดง
+IF COL_LENGTH('dbo.M_Employee', 'Phone') IS NULL        ALTER TABLE dbo.M_Employee ADD Phone nvarchar(20) NULL;
+IF COL_LENGTH('dbo.M_Employee', 'CitizenHash') IS NULL  ALTER TABLE dbo.M_Employee ADD CitizenHash varbinary(32) NULL;
+IF COL_LENGTH('dbo.M_Employee', 'CitizenLast4') IS NULL ALTER TABLE dbo.M_Employee ADD CitizenLast4 nvarchar(4) NULL;
+IF COL_LENGTH('dbo.M_Employee', 'Site') IS NULL         ALTER TABLE dbo.M_Employee ADD Site nvarchar(10) NULL;  -- FAC / HQ / NONE
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_M_Employee_Site')
+    CREATE INDEX IX_M_Employee_Site ON dbo.M_Employee (Site, IsActive);
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_M_Employee_SamAccount')
+    DROP INDEX IX_M_Employee_SamAccount ON dbo.M_Employee;
 GO
 
-IF OBJECT_ID('dbo.M_DeptSite','U') IS NULL
-CREATE TABLE dbo.M_DeptSite (
-    Department  nvarchar(200) NOT NULL CONSTRAINT PK_M_DeptSite PRIMARY KEY,
-    Site        nvarchar(10)  NOT NULL,              -- FAC / HQ / NONE
-    CreatedBy   nvarchar(50)  NOT NULL,
-    CreatedAt   datetime2     NOT NULL CONSTRAINT DF_M_DeptSite_CreatedAt DEFAULT SYSDATETIME(),
-    UpdatedBy   nvarchar(50)  NULL,
-    UpdatedAt   datetime2     NULL,
-    IsActive    bit           NOT NULL CONSTRAINT DF_M_DeptSite_IsActive DEFAULT 1
-);
-GO
-
-IF OBJECT_ID('dbo.M_EmpSite','U') IS NULL
-CREATE TABLE dbo.M_EmpSite (
-    EmpCode     nvarchar(10)  NOT NULL CONSTRAINT PK_M_EmpSite PRIMARY KEY,
-    Site        nvarchar(10)  NOT NULL,              -- FAC / HQ / NONE (ทับค่าของแผนก)
-    Note        nvarchar(500) NULL,
-    CreatedBy   nvarchar(50)  NOT NULL,
-    CreatedAt   datetime2     NOT NULL CONSTRAINT DF_M_EmpSite_CreatedAt DEFAULT SYSDATETIME(),
-    UpdatedBy   nvarchar(50)  NULL,
-    UpdatedAt   datetime2     NULL,
-    IsActive    bit           NOT NULL CONSTRAINT DF_M_EmpSite_IsActive DEFAULT 1
-);
+-- ฝั่งแยกตามแผนก/รายคน เลิกใช้แล้ว (ฝั่งอยู่ที่ M_Employee.Site)
+IF OBJECT_ID('dbo.vw_EmployeeSite','V') IS NOT NULL DROP VIEW dbo.vw_EmployeeSite;
+IF OBJECT_ID('dbo.M_DeptSite','U') IS NOT NULL DROP TABLE dbo.M_DeptSite;
+IF OBJECT_ID('dbo.M_EmpSite','U') IS NOT NULL DROP TABLE dbo.M_EmpSite;
 GO
 
 IF OBJECT_ID('dbo.M_Prize','U') IS NULL
@@ -93,7 +81,7 @@ CREATE TABLE dbo.T_Checkin (
     EventId     int           NOT NULL CONSTRAINT FK_T_Checkin_Event REFERENCES dbo.M_Event(EventId),
     EmpCode     nvarchar(10)  NOT NULL,
     CheckinAt   datetime2     NOT NULL,
-    Method      nvarchar(10)  NOT NULL,              -- SCAN / SELF / MANUAL
+    Method      nvarchar(10)  NOT NULL,              -- SCAN / SELF / MANUAL / KIOSK
     CreatedBy   nvarchar(50)  NOT NULL,
     CreatedAt   datetime2     NOT NULL CONSTRAINT DF_T_Checkin_CreatedAt DEFAULT SYSDATETIME(),
     UpdatedBy   nvarchar(50)  NULL,
@@ -136,7 +124,7 @@ GO
 
 IF OBJECT_ID('dbo.M_AppUser','U') IS NULL
 CREATE TABLE dbo.M_AppUser (
-    UserName    nvarchar(100) NOT NULL CONSTRAINT PK_M_AppUser PRIMARY KEY,  -- AD SamAccount
+    UserName    nvarchar(100) NOT NULL CONSTRAINT PK_M_AppUser PRIMARY KEY,  -- รหัสพนักงาน
     Role        nvarchar(10)  NOT NULL,              -- ADMIN / STAFF
     CreatedBy   nvarchar(50)  NOT NULL,
     CreatedAt   datetime2     NOT NULL CONSTRAINT DF_M_AppUser_CreatedAt DEFAULT SYSDATETIME(),
@@ -161,15 +149,12 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_T_AuditLog_ActionAt')
     CREATE INDEX IX_T_AuditLog_ActionAt ON dbo.T_AuditLog (ActionAt DESC);
 GO
 
--- ฝั่งของพนักงาน = ค่ารายคน ถ้าไม่มีใช้ค่าของแผนก
+-- มุมมองพนักงานที่ทุก SP ใช้ (ชื่อคงเดิม ฝั่งมาจาก M_Employee.Site โดยตรง)
 IF OBJECT_ID('dbo.vw_EmployeeSite','V') IS NOT NULL DROP VIEW dbo.vw_EmployeeSite;
 GO
 CREATE VIEW dbo.vw_EmployeeSite
 AS
-SELECT e.EmpCode, e.FullName, e.SamAccount, e.Email, e.Company, e.Department, e.Source, e.InSource, e.IsActive,
-       COALESCE(es.Site, ds.Site) AS Site,
-       CASE WHEN es.EmpCode IS NOT NULL THEN N'EMP' WHEN ds.Department IS NOT NULL THEN N'DEPT' ELSE NULL END AS SiteFrom
-FROM dbo.M_Employee e
-LEFT JOIN dbo.M_EmpSite  es ON es.EmpCode = e.EmpCode AND es.IsActive = 1
-LEFT JOIN dbo.M_DeptSite ds ON ds.Department = ISNULL(e.Department, N'') AND ds.IsActive = 1;
+SELECT e.EmpCode, e.FullName, e.SamAccount, e.Email, e.Phone, e.CitizenLast4, e.Company, e.Department, e.Source, e.InSource, e.IsActive,
+       e.Site, CASE WHEN e.Site IS NULL THEN NULL ELSE N'EMP' END AS SiteFrom
+FROM dbo.M_Employee e;
 GO

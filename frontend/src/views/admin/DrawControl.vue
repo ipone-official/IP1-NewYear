@@ -61,7 +61,7 @@
               <span class="medal tabular">{{ i + 1 }}</span>
               <span class="ny-who">
                 <span class="ny-nm">{{ w.fullName }}</span>
-                <span class="ny-meta">{{ w.empCode }} · {{ w.department || '-' }}</span>
+                <span class="ny-meta">{{ codeDept(w.empCode, w.department) }}</span>
               </span>
               <v-btn v-if="w.status === 'WON'" size="small" variant="text" color="error" :disabled="busy" @click="voidAndRedraw(w)">ไม่อยู่ สุ่มใหม่</v-btn>
               <span v-else class="ny-pill">{{ drawStatusText[w.status] }}</span>
@@ -74,6 +74,7 @@
 </template>
 
 <script setup>
+import { codeDept } from '@/utils/format'
 const base = import.meta.env.BASE_URL
 import { ref, computed, watch, onMounted } from 'vue'
 import { useEventStore } from '@/stores/event'

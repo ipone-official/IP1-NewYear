@@ -43,7 +43,9 @@ const event = ref(null)
 const stat = ref({ checkedIn: 0, eligible: 0 })
 const depts = ref([])
 const recent = ref([])
-const topDepts = computed(() => [...depts.value].sort((a, b) => b.eligible - a.eligible).slice(0, 7))
+// ถ้า HR ไม่ได้ใส่แผนก (มีแต่ "ไม่ระบุแผนก") ไม่ต้องแสดงแถบรายแผนก
+const topDepts = computed(() => depts.value.some(d => d.department !== '(ไม่ระบุแผนก)')
+  ? [...depts.value].sort((a, b) => b.eligible - a.eligible).slice(0, 7) : [])
 
 async function load() {
   const d = (await eventService.dashboard(eventId)).data

@@ -33,6 +33,7 @@
 </template>
 
 <script setup>
+import { codeDept } from '@/utils/format'
 import { ref } from 'vue'
 import { useEventStore } from '@/stores/event'
 import { drawService } from '@/services/api'
@@ -54,7 +55,7 @@ const tone = { GIFT: 'tone-sky', LUCKY: 'tone-mint', GRAND: 'tone-gold' }
 const icon = { GIFT: 'mdi-gift-outline', LUCKY: 'mdi-ticket-confirmation-outline', GRAND: 'mdi-trophy' }
 
 function ok(d) {
-  result.value = { kind: 'ok', title: 'บันทึกรับของแล้ว', name: d.fullName, sub: `${d.empCode} · ${d.department || ''}`, extra: d.prizeName }
+  result.value = { kind: 'ok', title: 'บันทึกรับของแล้ว', name: d.fullName, sub: codeDept(d.empCode, d.department), extra: d.prizeName }
   beep('ok')
 }
 
