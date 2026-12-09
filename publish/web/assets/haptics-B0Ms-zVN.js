@@ -1,0 +1,1 @@
+const i={tap:()=>t(15),ok:()=>t([30,40,30]),warn:()=>t([60,60,60]),error:()=>t([120,60,120]),win:()=>t([60,40,60,40,160])};function t(r){var a;try{(a=navigator.vibrate)==null||a.call(navigator,r)}catch{}}export{i as h};

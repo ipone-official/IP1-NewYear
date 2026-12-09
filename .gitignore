@@ -24,3 +24,9 @@ frontend/.env.local
 frontend/.env.*.local
 frontend/dist/
 .local/
+
+# publish/web กับ publish/api เก็บใน git ไว้ deploy  แต่ห้ามมีไฟล์ตั้งค่าที่มีรหัสลับ
+publish/api/appsettings.Development.json
+publish/api/appsettings.Production.json
+publish/api/logs/
+publish/**/*.pdb

@@ -1,0 +1,1 @@
+import{ci as f,cj as c,s as l,h as u,v as r,ck as m,cl as t}from"./index-CCf4yG_4.js";function p(e,i){let a=null;const n=f(i),s=async o=>{a&&await t(a),a=o||null,a&&await m(a)};c(e)?l(e,s,{immediate:!0}):s(u(e)),r(()=>{n(),a&&t(a)})}export{p as u};
