@@ -1,20 +1,18 @@
 <template>
-  <svg class="bc128" :viewBox="`0 0 ${total} ${height}`" preserveAspectRatio="none" role="img" :aria-label="`บาร์โค้ด ${value}`"
-    xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-    <rect width="100%" height="100%" fill="#fff" />
-    <rect v-for="(b, i) in bars" :key="i" :x="b.x" y="0" :width="b.w" :height="height" :fill="color" />
-  </svg>
+  <div ref="box" class="bc128" role="img" :aria-label="`บาร์โค้ด ${value}`">
+    <canvas ref="cv" />
+  </div>
 </template>
 
 <script setup>
-// บาร์โค้ด Code 128 แบบ SVG (ไม่ต้องใช้ไลบรารี)
+// บาร์โค้ด Code 128 วาดบน canvas (ไม่ต้องใช้ไลบรารี)
 // ตัวเลขล้วนใช้ชุด C (2 หลักต่อ 1 ช่อง แท่งจึงกว้าง อ่านจากจอมือถือง่าย) นอกนั้นใช้ชุด B
-import { computed } from 'vue'
+// แท่งเล็กสุดกว้างเป็นจำนวนเต็มพิกเซลของจอจริง: ถ้าเป็นเศษพิกเซล แท่งจะกว้างไม่เท่ากันและเครื่องยิงอ่านพลาด
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 
 const props = defineProps({
   value: { type: String, required: true },
-  height: { type: Number, default: 60 },   // หน่วยเดียวกับความกว้างแท่งเล็กสุด (module)
-  color: { type: String, default: '#000' }
+  height: { type: Number, default: 90 }   // ความสูงเป็น CSS px
 })
 
 // ความกว้างแท่ง/ช่องว่างของแต่ละค่า 0-106 (ตามมาตรฐาน Code 128)
@@ -47,23 +45,39 @@ function encode(text) {
   return [...codes, check, STOP]
 }
 
-const layout = computed(() => {
-  const bars = []
-  let x = QUIET
-  for (const code of encode(props.value)) {
-    const w = P[code]
-    for (let i = 0; i < w.length; i++) {
-      const n = +w[i]
-      if (i % 2 === 0) bars.push({ x, w: n })   // ตำแหน่งคู่ = แท่งดำ, คี่ = ช่องว่าง
-      x += n
-    }
-  }
-  return { bars, total: x + QUIET }
+const modules = computed(() => {
+  const out = []
+  for (const code of encode(props.value)) for (const n of P[code]) out.push(+n)
+  return out   // สลับ แท่ง/ช่องว่าง เริ่มจากแท่ง
 })
-const bars = computed(() => layout.value.bars)
-const total = computed(() => layout.value.total)
+
+const box = ref(null)
+const cv = ref(null)
+let ro = null
+
+function draw() {
+  const el = box.value, c = cv.value
+  if (!el || !c) return
+  const dpr = window.devicePixelRatio || 1
+  const total = modules.value.reduce((a, n) => a + n, 0) + QUIET * 2
+  const avail = Math.floor(el.clientWidth * dpr)
+  const m = Math.max(1, Math.floor(avail / total))          // พิกเซลจอจริงต่อ 1 module
+  const h = Math.round(props.height * dpr)
+  c.width = m * total; c.height = h
+  c.style.width = `${c.width / dpr}px`; c.style.height = `${props.height}px`
+  const g = c.getContext('2d')
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, h)
+  g.fillStyle = '#000'
+  let x = QUIET * m
+  modules.value.forEach((n, i) => { if (i % 2 === 0) g.fillRect(x, 0, n * m, h); x += n * m })
+}
+
+onMounted(() => { draw(); ro = new ResizeObserver(draw); ro.observe(box.value) })
+onBeforeUnmount(() => ro?.disconnect())
+watch(() => [props.value, props.height], draw)
 </script>
 
 <style scoped>
-.bc128 { display: block; width: 100%; height: auto; }
+.bc128 { display: flex; justify-content: center; width: 100%; background: #fff; line-height: 0; }
+.bc128 canvas { display: block; image-rendering: pixelated; }
 </style>

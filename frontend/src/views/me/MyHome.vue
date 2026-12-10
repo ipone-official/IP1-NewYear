@@ -27,7 +27,7 @@
           </button>
           <div class="qr-title">QR ประจำตัว</div>
           <button v-if="me.personalBarcode" class="bc-wrap" type="button" aria-label="แสดงบาร์โค้ดเต็มจอ" @click="openFull">
-            <Barcode128 :value="me.personalBarcode" :height="44" />
+            <Barcode128 :value="me.personalBarcode" :height="72" />
             <span class="bc-num">{{ me.personalBarcode }}</span>
           </button>
           <div class="qr-hint">สแกน QR หรือบาร์โค้ด ที่ตู้เช็คอินหรือเจ้าหน้าที่ที่ทางเข้า<br>แตะเพื่อแสดงเต็มจอ</div>
@@ -279,7 +279,7 @@ onMounted(() => load().catch(e => toast.error(e)))
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } .status.pop { animation: none; } }
 .qr-wrap :deep(canvas), .qr-wrap :deep(img), .qr-wrap :deep(svg) { max-width: min(232px, 62vw); height: auto; }
-.bc-wrap { display: block; width: min(280px, 76vw); margin: 12px auto 0; padding: 8px 10px 4px; border-radius: 14px; background: #fff;
+.bc-wrap { display: block; width: min(340px, 86vw); margin: 12px auto 0; padding: 8px 10px 4px; border-radius: 14px; background: #fff;
   box-shadow: inset 0 0 0 1px #e3ecf8; cursor: zoom-in; }
 .bc-wrap:focus-visible { outline: 3px solid rgba(30, 123, 230, .4); outline-offset: 4px; }
 .bc-num { display: block; margin-top: 2px; font-size: 12px; letter-spacing: .12em; color: var(--ny-muted); font-variant-numeric: tabular-nums; }

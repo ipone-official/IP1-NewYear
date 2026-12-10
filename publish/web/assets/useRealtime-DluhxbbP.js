@@ -1,1 +1,0 @@
-import{ci as f,cj as c,x as l,h as u,y as r,ck as m,cl as t}from"./index-DECQJ4lx.js";function p(e,i){let a=null;const n=f(i),s=async o=>{a&&await t(a),a=o||null,a&&await m(a)};c(e)?l(e,s,{immediate:!0}):s(u(e)),r(()=>{n(),a&&t(a)})}export{p as u};

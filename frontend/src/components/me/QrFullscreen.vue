@@ -9,7 +9,7 @@
           </div>
           <div class="code"><QrImage :value="value" :size="360" :dark="qrDark" /></div>
           <div v-if="barcode" class="bc">
-            <Barcode128 :value="barcode" :height="50" />
+            <Barcode128 :value="barcode" :height="100" />
             <div class="bc-num">{{ barcode }}</div>
           </div>
           <div class="hint">
