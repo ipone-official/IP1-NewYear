@@ -26,7 +26,7 @@ const error = ref('')
 
 onMounted(async () => {
   try {
-    await auth.loginLink(route.query.t)
+    await auth.loginLink(route.params.code || route.query.t)
     router.replace('/me')
   } catch (e) { error.value = e.message }
 })

@@ -110,6 +110,15 @@ public interface IEmployeeRepository
     Task<EmpSiteResult> EmpSiteSaveAsync(IReadOnlyList<EmpSiteSave> items, string user, CancellationToken ct);
     Task<LoginUser?> LoginAsync(string empCode, CancellationToken ct);
     Task<MeRow?> MeAsync(string empCode, CancellationToken ct);
+    /// <summary>คืนรหัสลิงก์สั้นของพนักงาน (ใช้ของเดิมถ้ายังเหลืออายุเกินครึ่ง ไม่งั้นบันทึก newCode)</summary>
+    Task<string> ShortLinkAsync(string empCode, string newCode, DateTime expiresAt, CancellationToken ct);
+    Task<ShortLinkRow?> GetShortLinkAsync(string code, CancellationToken ct);
+}
+
+public sealed class ShortLinkRow
+{
+    public string EmpCode { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
 }
 
 public sealed class EmployeeService(IEmployeeRepository repo, ICitizenHasher hasher)

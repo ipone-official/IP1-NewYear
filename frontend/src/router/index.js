@@ -9,6 +9,8 @@ const routes = [
   { path: '/', redirect: () => useAuthStore().home },
   { path: '/login', name: 'Login', component: () => import('@/views/auth/Login.vue'), meta: { public: true } },
   { path: '/link', name: 'LinkLogin', component: () => import('@/views/auth/LinkLogin.vue'), meta: { public: true } },
+  // ลิงก์สั้นจาก SMS
+  { path: '/s/:code', name: 'ShortLink', component: () => import('@/views/auth/LinkLogin.vue'), meta: { public: true } },
   ...meRoutes,
   ...adminRoutes,
   ...screenRoutes,

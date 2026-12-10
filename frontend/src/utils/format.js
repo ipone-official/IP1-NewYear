@@ -36,3 +36,6 @@ export function dateParts(v) {
 
 // "รหัส · แผนก" ตัดแผนกออกถ้าไม่มี (HR ไม่บังคับกรอกแผนกแล้ว)
 export const codeDept = (code, dept) => (dept ? `${code} · ${dept}` : code || '')
+
+// ตัวอักษรแรกของชื่อสำหรับวงกลมรูปโปรไฟล์ (ข้ามคำนำหน้า และสระหน้า เ แ โ ใ ไ)
+export const initial = n => (n || '?').trim().replace(/^(นาย|นางสาว|นาง|น\.ส\.|Mr\.?|Mrs\.?|Ms\.?|Miss)\s*/i, '').replace(/^[เแโใไ]/, '').charAt(0).toUpperCase()

@@ -268,3 +268,32 @@ BEGIN
     WHERE v.EmpCode = @EmpCode;
 END
 GO
+
+-- ลิงก์สั้นของพนักงาน: ใช้รหัสเดิมถ้ายังเหลืออายุเกินครึ่ง ไม่งั้นบันทึกรหัสใหม่ที่ API สุ่มมา
+IF OBJECT_ID('dbo.sp_create_ShortLink','P') IS NOT NULL DROP PROCEDURE dbo.sp_create_ShortLink;
+GO
+CREATE PROCEDURE dbo.sp_create_ShortLink
+    @EmpCode   nvarchar(10),
+    @Code      varchar(12),
+    @ExpiresAt datetime2(0)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @half datetime2(0) = DATEADD(SECOND, DATEDIFF(SECOND, SYSDATETIME(), @ExpiresAt) / 2, SYSDATETIME());
+    DECLARE @old varchar(12) = (SELECT TOP 1 Code FROM dbo.T_ShortLink WHERE EmpCode = @EmpCode AND ExpiresAt > @half ORDER BY ExpiresAt DESC);
+    IF @old IS NOT NULL BEGIN SELECT @old AS Code; RETURN; END
+    INSERT INTO dbo.T_ShortLink (Code, EmpCode, ExpiresAt) VALUES (@Code, @EmpCode, @ExpiresAt);
+    SELECT @Code AS Code;
+END
+GO
+
+IF OBJECT_ID('dbo.sp_get_ShortLink','P') IS NOT NULL DROP PROCEDURE dbo.sp_get_ShortLink;
+GO
+CREATE PROCEDURE dbo.sp_get_ShortLink
+    @Code varchar(12)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT EmpCode, ExpiresAt FROM dbo.T_ShortLink WHERE Code = @Code COLLATE Latin1_General_CS_AS;
+END
+GO

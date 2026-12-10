@@ -94,7 +94,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { eventService, checkinService } from '@/services/api'
 import { useRealtime } from '@/composables/useRealtime'
-import { fmtNum, fmtTime, codeDept } from '@/utils/format'
+import { fmtNum, fmtTime, codeDept, initial } from '@/utils/format'
 import { beep } from '@/utils/beep'
 import Sparkles from '@/components/common/Sparkles.vue'
 import logo from '@/assets/logo-ipone-white.png'
@@ -173,7 +173,6 @@ const focused = ref(true)
 const onFocus = () => { focused.value = true }
 const onBlur = () => { focused.value = false }
 function focusPage() { window.focus(); document.activeElement?.blur?.(); focused.value = document.hasFocus() }
-const initial = n => (n || '?').trim().replace(/^(นาย|นางสาว|นาง|น\.ส\.|Mr\.?|Mrs\.?|Ms\.?|Miss)\s*/i, '').replace(/^[เแโใไ]/, '').charAt(0).toUpperCase()
 
 // เครื่องสแกนส่ง "ปุ่ม" ตามแป้นอังกฤษ ถ้าเครื่องตู้ตั้งภาษาไทยไว้ e.key จะกลายเป็นอักษรไทย
 // จึงแปลงจากตำแหน่งปุ่ม (e.code) กลับเป็นตัวอักษรแป้น US

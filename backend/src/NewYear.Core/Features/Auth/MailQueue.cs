@@ -111,7 +111,7 @@ public sealed class MailQueueService(IMailQueueRepository repo, IEventRepository
         {
             var emp = new EmployeeRow { EmpCode = q.EmpCode, FullName = q.FullName, Department = q.Department, Site = q.Site, Email = q.Email, IsActive = q.IsActive };
             if (channel == Channels.Sms)
-                await sms.SendAsync(q.Email.Trim(), links.SmsMessage(smsTemplate, emp, publicUrl, days), ct);
+                await sms.SendAsync(q.Email.Trim(), await links.SmsMessageAsync(smsTemplate, emp, publicUrl, days, ct), ct);
             else
             {
                 var ev = LinkService.PickEvent(await events.ListAsync(null, ct), q.Site);

@@ -99,7 +99,7 @@ public sealed class EmployeeController(EmployeeService service, LinkService link
     [HttpGet("~/api/sms/preview")]
     public IActionResult SmsPreview([FromServices] ISmsSender sms)
     {
-        var text = SmsText.Build(config["Sms:Message"], "ชื่อ นามสกุล", links.BuildShortLink("000000", config["App:PublicUrl"]!, config.GetValue("App:MagicLinkDays", 60)));
+        var text = SmsText.Build(config["Sms:Message"], "ชื่อ นามสกุล", LinkService.ShortUrl(config["App:PublicUrl"]!, "ab3k9q2x"));
         return Ok(ApiResponse.Ok(new { text, length = text.Length, segments = SmsText.Segments(text), configured = sms.IsConfigured }));
     }
 

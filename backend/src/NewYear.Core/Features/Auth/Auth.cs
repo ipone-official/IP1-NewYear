@@ -52,7 +52,8 @@ public interface ISmsSender
 /// <summary>ข้อความ SMS บัตรเข้างาน: แม่แบบตั้งที่ Sms:Message ใช้ {link} และ {name} ได้</summary>
 public static class SmsText
 {
-    public const string DefaultTemplate = "บัตรเข้างานปีใหม่ I.P. One: {link}";
+    // สั้นพอให้ข้อความภาษาไทยไม่เกิน 70 ตัว = 1 เครดิต (ลิงก์สั้นยาวราว 52 ตัว)
+    public const string DefaultTemplate = "บัตรเข้างาน: {link}";
 
     public static string Build(string? template, string name, string link) =>
         (string.IsNullOrWhiteSpace(template) ? DefaultTemplate : template).Replace("{name}", name).Replace("{link}", link);
@@ -153,7 +154,17 @@ public sealed class AuthService(IEmployeeRepository employees, ITokenService tok
 
     public async Task<LoginResult> LoginLinkAsync(LinkRequest r, CancellationToken ct)
     {
-        var t = qr.Read(r.Token.Trim());
+        var token = r.Token.Trim();
+        // ลิงก์สั้นจาก SMS (…/s/{รหัส}) ค้นรหัสในฐานข้อมูล
+        if (LinkService.IsShortCode(token))
+        {
+            var s = await employees.GetShortLinkAsync(token, ct) ?? throw new AppException("ลิงก์ไม่ถูกต้อง", 401);
+            if (s.ExpiresAt < DateTime.Now) throw new AppException("ลิงก์หมดอายุแล้ว กรุณาเข้าสู่ระบบด้วยรหัสพนักงาน", 401);
+            var su = await employees.LoginAsync(s.EmpCode, ct) ?? throw new AppException("ไม่พบข้อมูลพนักงาน", 403);
+            su.Role = null;
+            return Issue(su);
+        }
+        var t = qr.Read(token);
         if (t?.Kind != 'L') throw new AppException("ลิงก์ไม่ถูกต้อง", 401);
         if (t.Number < DateTimeOffset.UtcNow.ToUnixTimeSeconds()) throw new AppException("ลิงก์หมดอายุแล้ว กรุณาเข้าสู่ระบบด้วยรหัสพนักงาน", 401);
         var u = await employees.LoginAsync(t.Value, ct) ?? throw new AppException("ไม่พบข้อมูลพนักงาน", 403);
@@ -197,11 +208,22 @@ public sealed class LinkService(IEmployeeRepository employees, IEventRepository 
     public string BuildLink(string empCode, string publicUrl, int days) =>
         $"{publicUrl.TrimEnd('/')}/link?t={Uri.EscapeDataString(qr.MagicLinkToken(empCode, DateTimeOffset.UtcNow.AddDays(days)))}";
 
-    public string BuildShortLink(string empCode, string publicUrl, int days) =>
-        $"{publicUrl.TrimEnd('/')}/link?t={qr.ShortLinkToken(empCode, DateTimeOffset.UtcNow.AddDays(days))}";
+    // ตัวอักษรเล็ก + ตัวเลข ตัด l, o, 0, 1 ที่อ่านสับสน: 8 ตัว = 32^8 (~1 ล้านล้าน) เดาไม่ได้
+    private const string CodeChars = "abcdefghijkmnpqrstuvwxyz23456789";
+    public static bool IsShortCode(string s) => s.Length == 8 && s.All(CodeChars.Contains);
 
-    public string SmsMessage(string? template, EmployeeRow e, string publicUrl, int days) =>
-        SmsText.Build(template, e.FullName, BuildShortLink(e.EmpCode, publicUrl, days));
+    public static string ShortUrl(string publicUrl, string code) => $"{publicUrl.TrimEnd('/')}/s/{code}";
+
+    /// <summary>ลิงก์สั้นสำหรับ SMS: …/s/{รหัส 8 ตัว} เก็บรหัสในฐานข้อมูล ส่งซ้ำได้รหัสเดิม</summary>
+    public async Task<string> BuildShortLinkAsync(string empCode, string publicUrl, int days, CancellationToken ct)
+    {
+        var code = new string(RandomNumberGenerator.GetItems<char>(CodeChars, 8));
+        code = await employees.ShortLinkAsync(empCode, code, DateTime.Now.AddDays(days), ct);
+        return ShortUrl(publicUrl, code);
+    }
+
+    public async Task<string> SmsMessageAsync(string? template, EmployeeRow e, string publicUrl, int days, CancellationToken ct) =>
+        SmsText.Build(template, e.FullName, await BuildShortLinkAsync(e.EmpCode, publicUrl, days, ct));
 
     /// <summary>ส่งลิงก์ทาง SMS คนเดียว (ส่งทันที)</summary>
     public async Task<(string Phone, int Segments, decimal? Credit)> SendSmsAsync(string empCode, string? template, string publicUrl, int days, CancellationToken ct)
@@ -210,7 +232,7 @@ public sealed class LinkService(IEmployeeRepository employees, IEventRepository 
         var e = (await employees.ListAsync(new EmployeeQuery(empCode, null, null, null, null, null, 1, 50), ct))
                 .FirstOrDefault(x => x.EmpCode == empCode) ?? throw new AppException("ไม่พบพนักงาน", 404);
         if (string.IsNullOrWhiteSpace(e.Phone)) throw new AppException("พนักงานคนนี้ไม่มีเบอร์โทรในระบบ");
-        var text = SmsMessage(template, e, publicUrl, days);
+        var text = await SmsMessageAsync(template, e, publicUrl, days, ct);
         try { return (e.Phone, SmsText.Segments(text), await sms.SendAsync(e.Phone, text, ct)); }
         catch (Exception ex) when (ex is not AppException && !ct.IsCancellationRequested) { throw new AppException($"ส่ง SMS ไม่สำเร็จ: {ex.Message}"); }
     }

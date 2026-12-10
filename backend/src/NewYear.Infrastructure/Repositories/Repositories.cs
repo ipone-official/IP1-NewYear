@@ -63,6 +63,12 @@ public sealed class EmployeeRepository(ISqlExecutor db) : IEmployeeRepository
     public Task<LoginUser?> LoginAsync(string empCode, CancellationToken ct) =>
         db.QueryFirstAsync<LoginUser>("dbo.sp_get_EmployeeLogin", new { EmpCode = empCode }, ct);
 
+    public async Task<string> ShortLinkAsync(string empCode, string newCode, DateTime expiresAt, CancellationToken ct) =>
+        (await db.QueryFirstAsync<string>("dbo.sp_create_ShortLink", new { EmpCode = empCode, Code = newCode, ExpiresAt = expiresAt }, ct))!;
+
+    public Task<ShortLinkRow?> GetShortLinkAsync(string code, CancellationToken ct) =>
+        db.QueryFirstAsync<ShortLinkRow>("dbo.sp_get_ShortLink", new { Code = code }, ct);
+
     public Task<MeRow?> MeAsync(string empCode, CancellationToken ct) =>
         db.QueryFirstAsync<MeRow>("dbo.sp_get_Me", new { EmpCode = empCode }, ct);
 }

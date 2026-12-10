@@ -162,3 +162,16 @@ SELECT e.EmpCode, e.FullName, e.SamAccount, e.Email, e.Phone, e.CitizenLast4, e.
        e.Site, CASE WHEN e.Site IS NULL THEN NULL ELSE N'EMP' END AS SiteFrom
 FROM dbo.M_Employee e;
 GO
+
+-- ลิงก์สั้นใน SMS (…/s/{Code}) ข้อความสั้นลง เสียเครดิตน้อยลง  รหัสสุ่ม 8 ตัว เดาไม่ได้
+IF OBJECT_ID('dbo.T_ShortLink','U') IS NULL
+CREATE TABLE dbo.T_ShortLink (
+    Code      varchar(12)   NOT NULL CONSTRAINT PK_T_ShortLink PRIMARY KEY,
+    EmpCode   nvarchar(10)  NOT NULL,
+    ExpiresAt datetime2(0)  NOT NULL,
+    CreatedAt datetime2(0)  NOT NULL CONSTRAINT DF_T_ShortLink_CreatedAt DEFAULT SYSDATETIME()
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_T_ShortLink_EmpCode')
+    CREATE INDEX IX_T_ShortLink_EmpCode ON dbo.T_ShortLink (EmpCode, ExpiresAt DESC);
+GO
