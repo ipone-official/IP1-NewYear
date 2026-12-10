@@ -133,6 +133,10 @@ CREATE TABLE dbo.M_AppUser (
     IsActive    bit           NOT NULL CONSTRAINT DF_M_AppUser_IsActive DEFAULT 1
 );
 GO
+-- 2026-12: บัญชีเจ้าหน้าที่แยกจากพนักงาน (ชื่อผู้ใช้ + รหัสผ่านของตัวเอง)  แถวที่ PasswordHash ว่าง = พนักงานที่ได้สิทธิ์ (UserName = EmpCode)
+IF COL_LENGTH('dbo.M_AppUser', 'FullName') IS NULL     ALTER TABLE dbo.M_AppUser ADD FullName nvarchar(200) NULL;
+IF COL_LENGTH('dbo.M_AppUser', 'PasswordHash') IS NULL ALTER TABLE dbo.M_AppUser ADD PasswordHash nvarchar(200) NULL;  -- PBKDF2$รอบ$salt$hash
+GO
 
 IF OBJECT_ID('dbo.T_AuditLog','U') IS NULL
 CREATE TABLE dbo.T_AuditLog (

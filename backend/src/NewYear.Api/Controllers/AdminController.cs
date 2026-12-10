@@ -25,6 +25,21 @@ public sealed class AdminController(AppUserService users, EmployeeService employ
         return Ok(ApiResponse.Ok(body.UserName, "บันทึกสำเร็จ"));
     }
 
+    /// <summary>สร้างบัญชีเจ้าหน้าที่ (ไม่ใช่พนักงาน) เข้าระบบด้วยชื่อผู้ใช้ + รหัสผ่าน</summary>
+    [HttpPost("accounts")]
+    public async Task<IActionResult> CreateAccount(AppAccountCreate body, CancellationToken ct)
+    {
+        await users.CreateAccountAsync(body, User.UserName(), ct);
+        return Ok(ApiResponse.Ok(body.UserName.Trim().ToLowerInvariant(), "สร้างบัญชีแล้ว"));
+    }
+
+    [HttpPut("accounts/{userName}/password")]
+    public async Task<IActionResult> SetPassword(string userName, AppAccountPassword body, CancellationToken ct)
+    {
+        await users.SetPasswordAsync(userName, body.Password, User.UserName(), ct);
+        return Ok(ApiResponse.Ok(userName, "เปลี่ยนรหัสผ่านแล้ว"));
+    }
+
     [HttpDelete("users/{userName}")]
     public async Task<IActionResult> DeleteUser(string userName, CancellationToken ct)
     {

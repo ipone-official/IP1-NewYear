@@ -135,6 +135,15 @@ public sealed class AppUserRepository(ISqlExecutor db) : IAppUserRepository
     public Task SaveAsync(AppUserSave b, string user, CancellationToken ct) =>
         db.ExecuteAsync("dbo.sp_update_AppUser", new { b.UserName, b.Role, UpdatedBy = user }, ct);
 
+    public Task CreateAccountAsync(AppAccountCreate b, string passwordHash, string user, CancellationToken ct) =>
+        db.ExecuteAsync("dbo.sp_create_AppAccount", new { b.UserName, b.FullName, b.Role, PasswordHash = passwordHash, CreatedBy = user }, ct);
+
+    public Task SetPasswordAsync(string userName, string passwordHash, string user, CancellationToken ct) =>
+        db.ExecuteAsync("dbo.sp_update_AppAccountPassword", new { UserName = userName, PasswordHash = passwordHash, UpdatedBy = user }, ct);
+
+    public Task<AppAccountLogin?> AccountLoginAsync(string userName, CancellationToken ct) =>
+        db.QueryFirstAsync<AppAccountLogin>("dbo.sp_get_AppAccountLogin", new { UserName = userName }, ct);
+
     public Task DeleteAsync(string userName, string user, CancellationToken ct) =>
         db.ExecuteAsync("dbo.sp_delete_AppUser", new { UserName = userName, UpdatedBy = user }, ct);
 

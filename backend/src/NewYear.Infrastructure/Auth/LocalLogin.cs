@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
+using NewYear.Core.Features.AppUser;
 using NewYear.Core.Features.Auth;
 
 namespace NewYear.Infrastructure.Auth;
@@ -56,4 +57,31 @@ public sealed class LoginThrottle(IMemoryCache cache, IConfiguration config) : I
     }
 
     public void Reset(string key) => cache.Remove(key);
+}
+
+/// <summary>PBKDF2-SHA256 รูปแบบ "PBKDF2$รอบ$salt$hash" (base64)</summary>
+public sealed class PasswordHasher : IPasswordHasher
+{
+    private const int Iterations = 120_000;
+
+    public string Hash(string password)
+    {
+        var salt = RandomNumberGenerator.GetBytes(16);
+        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, 32);
+        return $"PBKDF2${Iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+    }
+
+    public bool Verify(string password, string stored)
+    {
+        var p = (stored ?? "").Split('$');
+        if (p.Length != 4 || p[0] != "PBKDF2" || !int.TryParse(p[1], out var it)) return false;
+        try
+        {
+            var salt = Convert.FromBase64String(p[2]);
+            var want = Convert.FromBase64String(p[3]);
+            var got = Rfc2898DeriveBytes.Pbkdf2(password, salt, it, HashAlgorithmName.SHA256, want.Length);
+            return CryptographicOperations.FixedTimeEquals(got, want);
+        }
+        catch (FormatException) { return false; }
+    }
 }

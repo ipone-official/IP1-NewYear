@@ -22,12 +22,13 @@
 
         <v-card class="pa-6 pa-sm-8 login-card" rounded="xl">
           <div class="text-h6 font-weight-bold">เข้าสู่ระบบ</div>
-          <div class="text-body-2 text-muted mb-6">ใช้รหัสพนักงาน กับเลขบัตรประชาชนหรือเบอร์โทรที่ให้ไว้กับ HR</div>
+          <div class="text-body-2 text-muted mb-6">{{ isAccount ? 'บัญชีเจ้าหน้าที่: ใส่รหัสผ่านของบัญชี' : 'ใช้รหัสพนักงาน กับเลขบัตรประชาชนหรือเบอร์โทรที่ให้ไว้กับ HR' }}</div>
           <v-form @submit.prevent="submit">
             <v-text-field v-model="username" label="รหัสพนักงาน" placeholder="เช่น 003796" prepend-inner-icon="mdi-badge-account-outline" autocomplete="username"
-              inputmode="numeric" autofocus class="mb-4" />
-            <v-text-field v-model="password" label="เลขบัตรประชาชน หรือเบอร์โทร" hint="เลข 13 หลัก หรือเบอร์มือถือ 10 หลัก ไม่ต้องใส่ขีด" persistent-hint
-              inputmode="numeric" prepend-inner-icon="mdi-lock-outline" :type="show ? 'text' : 'password'"
+              autocapitalize="off" spellcheck="false" autofocus class="mb-4" />
+            <v-text-field v-model="password" :label="isAccount ? 'รหัสผ่าน' : 'เลขบัตรประชาชน หรือเบอร์โทร'"
+              :hint="isAccount ? '' : 'เลข 13 หลัก หรือเบอร์มือถือ 10 หลัก ไม่ต้องใส่ขีด'" persistent-hint
+              :inputmode="isAccount ? 'text' : 'numeric'" prepend-inner-icon="mdi-lock-outline" :type="show ? 'text' : 'password'"
               :append-inner-icon="show ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" autocomplete="current-password" class="mb-5"
               @click:append-inner="show = !show" />
             <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4">{{ error }}</v-alert>
@@ -53,7 +54,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { authService } from '@/services/api'
@@ -63,6 +64,8 @@ const route = useRoute()
 const router = useRouter()
 const year = new Date().getMonth() >= 9 ? new Date().getFullYear() + 1 : new Date().getFullYear()
 const username = ref('')
+// ชื่อผู้ใช้ขึ้นต้นด้วยตัวอักษร = บัญชีเจ้าหน้าที่ (รหัสผ่านเป็นตัวอักษรได้)
+const isAccount = computed(() => /^\s*[a-z]/i.test(username.value))
 const password = ref('')
 const show = ref(false)
 const loading = ref(false)

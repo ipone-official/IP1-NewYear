@@ -48,6 +48,20 @@ public sealed class QrTokenService(IConfiguration config) : IQrTokenService
     public int RotateSeconds { get; } = Math.Max(10, config.GetValue("Qr:RotateSeconds", 30));
 
     public string PersonalToken(string empCode) => Sign($"P|{empCode}");
+
+    public string PersonalBarcode(string empCode) =>
+        empCode.All(char.IsAsciiDigit) ? empCode + BarcodeMac(empCode) : $"{empCode}-{BarcodeMac(empCode)}";
+
+    // ลายเซ็น 10 หลัก (~33 บิต) จาก HMAC: สั้นพอให้แท่งบาร์โค้ดกว้าง อ่านจากจอมือถือได้ และเดาไม่ได้
+    private string BarcodeMac(string empCode)
+    {
+        var m = Mac(Encoding.UTF8.GetBytes($"B|{empCode}"));
+        ulong n = 0;
+        for (var i = 0; i < 5; i++) n = (n << 8) | m[i];
+        return (n % 10_000_000_000UL).ToString("D10");
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex BarcodeRx = new("^([0-9A-Z]{1,10})-?([0-9]{10})$");
     public string ClaimToken(int drawId) => Sign($"C|{drawId}");
     public string RotatingToken(int eventId, DateTimeOffset now) => Sign($"R|{eventId}|{now.ToUnixTimeSeconds() / RotateSeconds}");
     public string MagicLinkToken(string empCode, DateTimeOffset expires) => Sign($"L|{empCode}|{expires.ToUnixTimeSeconds()}");
@@ -66,6 +80,16 @@ public sealed class QrTokenService(IConfiguration config) : IQrTokenService
         // รองรับกรณีสแกนได้ทั้ง URL (…?t=xxx)
         var q = token.IndexOf("t=", StringComparison.Ordinal);
         if (token.StartsWith("http", StringComparison.OrdinalIgnoreCase) && q > 0) token = Uri.UnescapeDataString(token[(q + 2)..].Split('&')[0]);
+
+        var bc = BarcodeRx.Match(token.Trim().ToUpperInvariant());
+        if (bc.Success)
+        {
+            var emp = bc.Groups[1].Value;
+            // รหัสที่เป็นตัวเลขล้วนไม่มีขีดคั่น / รหัสที่มีตัวอักษรต้องมีขีดคั่น
+            var expect = PersonalBarcode(emp);
+            return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expect), Encoding.ASCII.GetBytes(token.Trim().ToUpperInvariant()))
+                ? new QrToken('P', emp, 0) : null;
+        }
 
         var dot = token.IndexOf('.');
         if (dot <= 0) return null;

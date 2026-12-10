@@ -22,6 +22,7 @@ public static class DependencyInjection
         .AddMemoryCache()
         .AddSingleton<ICitizenHasher, CitizenHasher>()
         .AddSingleton<ILoginThrottle, LoginThrottle>()
+        .AddSingleton<IPasswordHasher, PasswordHasher>()
         .AddSingleton<IMailSender, NewYear.Infrastructure.Mail.GraphMailSender>()
         .AddSingleton<ISmsSender, NewYear.Infrastructure.Sms.ThaiBulkSmsSender>()
         .AddScoped<IEventRepository, EventRepository>()

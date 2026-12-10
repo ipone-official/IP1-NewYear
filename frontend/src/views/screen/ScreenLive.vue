@@ -21,7 +21,7 @@
           <div v-for="r in recent" :key="r.empCode + r.checkinAt" class="feed-item">
             <div class="text-h5 font-weight-bold text-truncate">{{ r.fullName }}</div>
             <div class="d-flex text-body-1" style="opacity:.75">
-              <span class="text-truncate">{{ r.department }}</span><v-spacer /><span class="tabular">{{ fmtTime(r.checkinAt) }}</span>
+              <span class="text-truncate">{{ codeDept(r.empCode, r.department) }}</span><v-spacer /><span class="tabular">{{ fmtTime(r.checkinAt) }}</span>
             </div>
           </div>
         </div>
@@ -35,7 +35,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { eventService } from '@/services/api'
 import { useRealtime } from '@/composables/useRealtime'
-import { fmtNum, fmtTime, pct } from '@/utils/format'
+import { fmtNum, fmtTime, pct, codeDept } from '@/utils/format'
 import ScreenFrame from '@/components/common/ScreenFrame.vue'
 
 const eventId = Number(useRoute().params.eventId)

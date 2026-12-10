@@ -14,7 +14,7 @@
         <div class="ny-eyebrow ny-prize mb-5" style="font-size:18px">{{ result.prizeName }}</div>
         <div class="spin-box">
           <div class="spin-name" v-fit>{{ spinName.fullName }}</div>
-          <div class="text-h5" style="opacity:.7">{{ spinName.department }}</div>
+          <div class="text-h5" style="opacity:.7">{{ codeDept(spinName.empCode, spinName.department) }}</div>
         </div>
       </template>
 

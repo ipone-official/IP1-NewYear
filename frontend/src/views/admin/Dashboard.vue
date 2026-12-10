@@ -70,7 +70,7 @@
           <div v-if="!data.recent.length" class="ny-empty big">ยังไม่มีคนเช็คอิน</div>
           <ul class="ny-rows recent">
             <li v-for="r in data.recent" :key="r.empCode + r.checkinAt" class="ny-row ny-st-success">
-              <span class="ny-who"><span class="ny-nm">{{ r.fullName }}</span><span class="ny-meta">{{ r.department || '-' }}</span></span>
+              <span class="ny-who"><span class="ny-nm">{{ r.fullName }}</span><span class="ny-meta">{{ codeDept(r.empCode, r.department) }}</span></span>
               <span class="text-right pr-1">
                 <span class="d-block tabular font-weight-bold">{{ fmtTime(r.checkinAt) }}</span>
                 <span class="ny-meta d-block">{{ methodText[r.method] }}</span>
@@ -89,7 +89,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useEventStore } from '@/stores/event'
 import { eventService } from '@/services/api'
 import { useRealtime } from '@/composables/useRealtime'
-import { fmtTime, fmtNum, pct, dateParts } from '@/utils/format'
+import { fmtTime, fmtNum, pct, dateParts, codeDept } from '@/utils/format'
 import { methodText, siteText } from '@/messages/th'
 import StatCard from '@/components/common/StatCard.vue'
 import AppLoader from '@/components/common/AppLoader.vue'

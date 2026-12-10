@@ -63,6 +63,8 @@ export const adminService = {
   users: () => http.get('/api/users'),
   saveUser: body => http.put('/api/users', body),
   deleteUser: userName => http.delete(`/api/users/${encodeURIComponent(userName)}`),
+  createAccount: body => http.post('/api/accounts', body),
+  setPassword: (userName, password) => http.put(`/api/accounts/${encodeURIComponent(userName)}/password`, { password }),
   audit: params => http.get('/api/audit', { params }),
   async download(path, filename) {
     const res = await http.get(path, { responseType: 'blob' })

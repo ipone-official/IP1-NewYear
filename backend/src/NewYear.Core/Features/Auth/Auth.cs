@@ -102,12 +102,35 @@ public static class Identity
     }
 }
 
-public sealed class AuthService(IEmployeeRepository employees, ITokenService tokens, IQrTokenService qr, ICitizenHasher citizen, ILoginThrottle throttle)
+public sealed class AuthService(IEmployeeRepository employees, ITokenService tokens, IQrTokenService qr, ICitizenHasher citizen, ILoginThrottle throttle,
+    NewYear.Core.Features.AppUser.IAppUserRepository appUsers, NewYear.Core.Features.AppUser.IPasswordHasher passwords)
 {
     private const string Wrong = "รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง";
 
     public async Task<LoginResult> LoginAsync(LoginRequest r, CancellationToken ct)
     {
+        // บัญชีเจ้าหน้าที่ (ชื่อผู้ใช้ขึ้นต้นด้วยตัวอักษร) ตรวจกับรหัสผ่านของบัญชี ไม่เกี่ยวกับรายชื่อพนักงาน
+        if (NewYear.Core.Features.AppUser.AppUserService.IsAccountName(r.Username))
+        {
+            var name = NewYear.Core.Features.AppUser.AppUserService.AccountName(r.Username);
+            var akey = "login:" + name;
+            if (throttle.LockedMinutes(akey) is { } aw)
+                throw new AppException($"ใส่รหัสผิดหลายครั้ง กรุณารอ {aw} นาทีแล้วลองใหม่", 429);
+            var a = await appUsers.AccountLoginAsync(name, ct);
+            if (a is not null)
+            {
+                if (!passwords.Verify(r.Password, a.PasswordHash) || !a.IsActive)
+                {
+                    throttle.Fail(akey);
+                    throw new AppException(Wrong, 401);
+                }
+                throttle.Reset(akey);
+                var roles = a.Role == Roles.Admin ? new List<string> { Roles.Staff, Roles.Admin } : [Roles.Staff];
+                var au = new AuthUser(a.UserName, null, a.FullName ?? a.UserName, null, roles);
+                return new LoginResult(tokens.Create(au), au);
+            }
+        }
+
         var empCode = Identity.EmpCode(r.Username);
         var key = "login:" + empCode;
         if (throttle.LockedMinutes(key) is { } wait)
@@ -156,7 +179,7 @@ public sealed class AuthService(IEmployeeRepository employees, ITokenService tok
     }
 }
 
-public sealed record MeResult(MeRow Profile, string PersonalQr, IReadOnlyList<MyDrawDto> Draws);
+public sealed record MeResult(MeRow Profile, string PersonalQr, string PersonalBarcode, IReadOnlyList<MyDrawDto> Draws);
 
 public sealed class MeService(IEmployeeRepository employees, DrawService draws, IQrTokenService qr)
 {
@@ -165,7 +188,7 @@ public sealed class MeService(IEmployeeRepository employees, DrawService draws, 
         if (me.EmpCode is null) throw new AppException("บัญชีนี้ไม่ใช่พนักงาน", 404);
         var profile = await employees.MeAsync(me.EmpCode, ct) ?? throw new AppException("ไม่พบข้อมูลพนักงาน", 404);
         var list = await draws.MyAsync(me.EmpCode, ct);
-        return new MeResult(profile, qr.PersonalToken(me.EmpCode), list);
+        return new MeResult(profile, qr.PersonalToken(me.EmpCode), qr.PersonalBarcode(me.EmpCode), list);
     }
 }
 

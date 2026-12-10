@@ -7,6 +7,11 @@ namespace NewYear.Core.Features.Qr;
 public interface IQrTokenService
 {
     string PersonalToken(string empCode);
+    /// <summary>
+    /// บาร์โค้ดประจำตัว (Code 128) สำหรับเครื่องสแกนที่อ่าน QR ไม่ได้: รหัสพนักงาน + ลายเซ็นตัวเลข 10 หลัก
+    /// เช่น 0037961234567890 (รหัสที่มีตัวอักษรจะคั่นด้วย -) อ่านกลับด้วย Read ได้ชนิด P เหมือน QR ประจำตัว
+    /// </summary>
+    string PersonalBarcode(string empCode);
     string ClaimToken(int drawId);
     string RotatingToken(int eventId, DateTimeOffset now);
     string MagicLinkToken(string empCode, DateTimeOffset expires);

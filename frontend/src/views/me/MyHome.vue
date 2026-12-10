@@ -26,7 +26,11 @@
             <span class="zoom"><v-icon size="16">mdi-arrow-expand</v-icon></span>
           </button>
           <div class="qr-title">QR ประจำตัว</div>
-          <div class="qr-hint">สแกนที่ตู้เช็คอิน หรือยื่นให้เจ้าหน้าที่ที่ทางเข้า<br>แตะที่ QR เพื่อแสดงเต็มจอ</div>
+          <button v-if="me.personalBarcode" class="bc-wrap" type="button" aria-label="แสดงบาร์โค้ดเต็มจอ" @click="openFull">
+            <Barcode128 :value="me.personalBarcode" :height="44" />
+            <span class="bc-num">{{ me.personalBarcode }}</span>
+          </button>
+          <div class="qr-hint">สแกน QR หรือบาร์โค้ด ที่ตู้เช็คอินหรือเจ้าหน้าที่ที่ทางเข้า<br>แตะเพื่อแสดงเต็มจอ</div>
           <div v-if="offline" class="offline"><v-icon size="15">mdi-wifi-off</v-icon>ไม่มีสัญญาณ แสดงบัตรที่บันทึกไว้ในเครื่อง</div>
         </div>
         <div class="pass-bottom">
@@ -66,7 +70,7 @@
       </v-card>
     </v-dialog>
 
-    <QrFullscreen v-model="full" :value="me.personalQr" :name="p.fullName" :sub="codeDept(p.empCode, p.department)" />
+    <QrFullscreen v-model="full" :value="me.personalQr" :barcode="me.personalBarcode" :name="p.fullName" :sub="codeDept(p.empCode, p.department)" />
 
     <Teleport to="body"><div v-if="fx" class="fx"><Confetti :key="fx" /></div></Teleport>
 
@@ -100,6 +104,7 @@ import { useAuthStore } from '@/stores/auth'
 import { fmtDate, fmtTime, codeDept } from '@/utils/format'
 import { haptic } from '@/utils/haptics'
 import { msg } from '@/messages/th'
+import Barcode128 from '@/components/common/Barcode128.vue'
 import QrImage from '@/components/common/QrImage.vue'
 import QrScanner from '@/components/common/QrScanner.vue'
 import PrizeTicket from '@/components/common/PrizeTicket.vue'
@@ -274,6 +279,10 @@ onMounted(() => load().catch(e => toast.error(e)))
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } .status.pop { animation: none; } }
 .qr-wrap :deep(canvas), .qr-wrap :deep(img), .qr-wrap :deep(svg) { max-width: min(232px, 62vw); height: auto; }
+.bc-wrap { display: block; width: min(280px, 76vw); margin: 12px auto 0; padding: 8px 10px 4px; border-radius: 14px; background: #fff;
+  box-shadow: inset 0 0 0 1px #e3ecf8; cursor: zoom-in; }
+.bc-wrap:focus-visible { outline: 3px solid rgba(30, 123, 230, .4); outline-offset: 4px; }
+.bc-num { display: block; margin-top: 2px; font-size: 12px; letter-spacing: .12em; color: var(--ny-muted); font-variant-numeric: tabular-nums; }
 .qr-title { margin-top: 18px; font-size: 16px; font-weight: 700; color: var(--ny-ink); }
 .qr-hint { margin-top: 2px; font-size: 13px; line-height: 1.55; color: var(--ny-muted); }
 .foot-note { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--ny-ink); }

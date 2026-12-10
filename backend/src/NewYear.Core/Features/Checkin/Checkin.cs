@@ -45,7 +45,7 @@ public sealed class CheckinService(ICheckinRepository repo, IEventRepository eve
     public Task<CheckinResult> ScanAsync(ScanRequest r, string user, CancellationToken ct)
     {
         var t = qr.Read(r.Code?.Trim());
-        if (t?.Kind != 'P') throw new AppException("QR นี้ไม่ใช่ QR ประจำตัวพนักงาน");
+        if (t?.Kind != 'P') throw new AppException("QR หรือบาร์โค้ดนี้ไม่ใช่บัตรประจำตัวพนักงาน");
         return DoAsync(r.EventId, t.Value, r.Kiosk ? CheckinMethods.Kiosk : CheckinMethods.Scan, user, ct);
     }
 

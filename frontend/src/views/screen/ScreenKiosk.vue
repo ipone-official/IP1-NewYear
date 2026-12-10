@@ -31,8 +31,10 @@
           </div>
           <div class="card-body">
             <div class="card-title">มีบัตรในมือถือแล้ว</div>
-            <div class="card-sub">เปิดบัตรจากอีเมลหรือ SMS แล้วยื่นหน้าจอให้เครื่องสแกน</div>
-            <div class="ready" :class="{ busy }"><i />{{ busy ? 'กำลังเช็คอิน...' : 'เครื่องสแกนพร้อม' }}</div>
+            <div class="card-sub">เปิดบัตรจากอีเมลหรือ SMS แล้วยื่น QR หรือบาร์โค้ดให้เครื่องสแกน</div>
+            <div class="ready" :class="{ busy, off: !focused }" @click="focusPage">
+              <i />{{ busy ? 'กำลังเช็คอิน...' : focused ? 'เครื่องสแกนพร้อม' : 'แตะหน้าจอ 1 ครั้ง ให้เครื่องสแกนพร้อม' }}
+            </div>
           </div>
         </section>
 
@@ -53,10 +55,15 @@
         <div class="gift"><v-icon>mdi-gift-outline</v-icon><span>เช็คอินแล้ว กดลุ้นของขวัญในมือถือ แล้วไปรับที่จุดแจกของ</span></div>
 
         <section class="recent">
-          <div class="recent-head">เพิ่งเช็คอิน</div>
+          <div class="recent-head"><v-icon>mdi-account-check-outline</v-icon>เพิ่งเช็คอิน</div>
           <TransitionGroup name="row" tag="ol" class="rows">
             <li v-for="r in recent" :key="r.empCode + r.checkinAt" class="row">
-              <span class="nm">{{ r.fullName }}</span><span class="tabular t">{{ fmtTime(r.checkinAt) }}</span>
+              <span class="av">{{ initial(r.fullName) }}</span>
+              <span class="who">
+                <span class="nm">{{ r.fullName }}</span>
+                <span class="code tabular">{{ codeDept(r.empCode, r.department) }}</span>
+              </span>
+              <span class="t tabular">{{ fmtTime(r.checkinAt) }}</span>
             </li>
           </TransitionGroup>
           <div v-if="!recent.length" class="empty">
@@ -87,7 +94,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { eventService, checkinService } from '@/services/api'
 import { useRealtime } from '@/composables/useRealtime'
-import { fmtNum, fmtTime } from '@/utils/format'
+import { fmtNum, fmtTime, codeDept } from '@/utils/format'
 import { beep } from '@/utils/beep'
 import Sparkles from '@/components/common/Sparkles.vue'
 import logo from '@/assets/logo-ipone-white.png'
@@ -134,21 +141,39 @@ function show(r) {
 }
 
 // เครื่องสแกนแบบ USB พิมพ์เหมือนคีย์บอร์ดแล้วกด Enter: เก็บตัวอักษรที่มาติดกันเร็ว ๆ
+// ปิดท้ายด้วย Enter หรือ Tab ก็ได้ ถ้าเครื่องไม่ส่งอะไรปิดท้าย จะส่งเองเมื่อหยุดพิมพ์ 0.25 วินาที
 let buf = ''
 let lastKey = 0
 let lastCode = ''
 let lastAt = 0
+let idle = null
+function flush() {
+  clearTimeout(idle)
+  const code = buf.trim()
+  buf = ''
+  if (code.length >= 8) submit(code)
+}
 function onKey(e) {
   if (e.ctrlKey || e.altKey || e.metaKey) return
   const now = Date.now()
-  if (now - lastKey > 300) buf = ''
+  if (now - lastKey > 500) buf = ''
   lastKey = now
-  if (e.key === 'Enter') {
-    const code = buf.trim()
-    buf = ''
-    if (code.length >= 8) submit(code)
-  } else if (e.key.length === 1) buf += usKey(e)
+  if (e.key === 'Enter' || e.key === 'Tab') {
+    e.preventDefault()   // กัน Tab ย้ายโฟกัสออกจากหน้า
+    flush()
+  } else if (e.key.length === 1) {
+    buf += usKey(e)
+    clearTimeout(idle)
+    idle = setTimeout(flush, 250)
+  }
 }
+
+// เครื่องสแกนพิมพ์ใส่หน้าต่างที่โฟกัสอยู่เท่านั้น ถ้าไปแตะแถบที่อยู่ของ browser หรือโปรแกรมอื่น หน้านี้จะไม่ได้รับ
+const focused = ref(true)
+const onFocus = () => { focused.value = true }
+const onBlur = () => { focused.value = false }
+function focusPage() { window.focus(); document.activeElement?.blur?.(); focused.value = document.hasFocus() }
+const initial = n => (n || '?').trim().replace(/^(นาย|นางสาว|นาง|น\.ส\.|Mr\.?|Mrs\.?|Ms\.?|Miss)\s*/i, '').replace(/^[เแโใไ]/, '').charAt(0).toUpperCase()
 
 // เครื่องสแกนส่ง "ปุ่ม" ตามแป้นอังกฤษ ถ้าเครื่องตู้ตั้งภาษาไทยไว้ e.key จะกลายเป็นอักษรไทย
 // จึงแปลงจากตำแหน่งปุ่ม (e.code) กลับเป็นตัวอักษรแป้น US
@@ -185,7 +210,10 @@ async function keepAwake() {
 const onVisible = () => { if (document.visibilityState === 'visible') keepAwake() }
 
 onMounted(async () => {
-  window.addEventListener('keydown', onKey)
+  window.addEventListener('keydown', onKey, true)
+  window.addEventListener('focus', onFocus)
+  window.addEventListener('blur', onBlur)
+  focused.value = document.hasFocus()
   document.addEventListener('visibilitychange', onVisible)
   keepAwake()
   document.documentElement.style.overflow = 'hidden'   // ซ่อนแถบเลื่อนของหน้า
@@ -195,7 +223,10 @@ onMounted(async () => {
   tick = setInterval(() => { if (--left.value <= 0) refreshQr() }, 1000)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keydown', onKey, true)
+  window.removeEventListener('focus', onFocus)
+  window.removeEventListener('blur', onBlur)
+  clearTimeout(idle)
   document.removeEventListener('visibilitychange', onVisible)
   document.documentElement.style.overflow = ''
   clearInterval(tick); clearInterval(clockTimer); clearTimeout(hide)
@@ -247,7 +278,7 @@ useRealtime(eventId, m => {
 .card-sub { margin-top: 1.2cqw; font-size: 3.2cqw; line-height: 1.5; color: var(--ny-muted); }
 
 .card.scan { grid-template-columns: auto 1fr; }
-.phone { width: 12.5cqw; aspect-ratio: 9 / 16; border-radius: 2.4cqw; padding: 1cqw; background: var(--ny-ink); box-shadow: 0 1.4cqw 3cqw -1cqw rgba(0, 0, 0, .35); }
+.phone { width: 11cqw; aspect-ratio: 9 / 16; border-radius: 2.4cqw; padding: 1cqw; background: var(--ny-ink); box-shadow: 0 1.4cqw 3cqw -1cqw rgba(0, 0, 0, .35); }
 .phone-screen { position: relative; height: 100%; border-radius: 2cqw; background: #fff; display: grid; place-items: center; overflow: hidden; }
 .phone-qr { font-size: 8.5cqw !important; color: var(--ny-navy); }
 .beam { position: absolute; left: 6%; right: 6%; height: .7cqw; top: 20%; border-radius: 99px; background: #ef4444;
@@ -259,13 +290,15 @@ useRealtime(eventId, m => {
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .5); } 100% { box-shadow: 0 0 0 1.6cqw rgba(34, 197, 94, 0); } }
 .ready.busy { background: var(--ny-ice); color: var(--ny-primary); }
 .ready.busy i { background: var(--ny-primary); }
+.ready.off { background: #fff1e6; color: #c2410c; }
+.ready.off i { background: #f97316; animation: none; }
 
 .or { display: flex; align-items: center; gap: 3cqw; color: var(--ny-navy); font-size: 2.8cqw; margin: -.6cqw 0; font-weight: 700; padding: 0 4cqw; }
 .or::before, .or::after { content: ''; flex: 1; height: 1px; background: rgba(23, 74, 140, .18); }
 
 .card.qr { grid-template-columns: 1fr auto; }
 .qr-box { padding: 2.2cqw; border-radius: 3.6cqw; background: #fff; box-shadow: 0 0 0 1.4cqw var(--ny-sun-soft), inset 0 0 0 1px var(--ny-line); }
-.qr-box :deep(canvas), .qr-box :deep(img), .qr-box :deep(svg) { width: 29cqw !important; height: auto !important; display: block; }
+.qr-box :deep(canvas), .qr-box :deep(img), .qr-box :deep(svg) { width: 27cqw !important; height: auto !important; display: block; }
 .timer { height: .9cqw; margin-top: 1.8cqw; border-radius: 99px; background: var(--ny-ice); overflow: hidden; }
 .timer > div { height: 100%; background: linear-gradient(90deg, var(--ny-primary), var(--ny-sky)); transition: width 1s linear; }
 
@@ -275,14 +308,19 @@ useRealtime(eventId, m => {
 
 .recent { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 2.8cqw 4.6cqw 1.4cqw; border-radius: 4.4cqw; background: #fff;
   box-shadow: 0 2.4cqw 6cqw -3cqw rgba(23, 74, 140, .35); }
-.recent-head { font-size: 3.4cqw; font-weight: 800; color: var(--ny-navy); margin-bottom: 1cqw; }
-.rows { list-style: none; padding: 0; margin: 0; flex: 1; min-height: 0; overflow: hidden;
-  -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
-.row { display: flex; align-items: center; gap: 3cqw; padding: 1.1cqw 0; border-bottom: 1px solid rgba(23, 74, 140, .08); font-size: 3.4cqw; }
-.row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ny-ink); }
-.row .t { color: var(--ny-muted); font-size: .82em; }
-.row:first-child { margin: 0 -2cqw; padding-left: 2cqw; padding-right: 2cqw; border-radius: 2cqw; border-bottom-color: transparent;
-  background: var(--ny-sun-soft); box-shadow: inset .8cqw 0 0 var(--ny-sun); }
+.recent-head { display: flex; align-items: center; gap: 1.4cqw; font-size: 3.4cqw; font-weight: 800; color: var(--ny-navy); margin-bottom: 1.2cqw; }
+.recent-head .v-icon { font-size: 4.4cqw !important; color: #16a34a; }
+.rows { list-style: none; padding: 0; margin: 0; flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 1cqw;
+  -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.row { flex: none; display: flex; align-items: center; gap: 2.4cqw; padding: 1.1cqw 2.4cqw 1.1cqw 1.4cqw; border-radius: 2.6cqw; background: var(--ny-ice); }
+.av { flex: none; width: 6cqw; height: 6cqw; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(150deg, var(--ny-sky), var(--ny-primary)); color: #fff; font-size: 3cqw; font-weight: 800; }
+.who { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 2cqw; line-height: 1.3; }
+.who .nm { flex: 0 1 auto; min-width: 0; font-size: 3.5cqw; font-weight: 700; color: var(--ny-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who .code { flex: none; font-size: 2.8cqw; color: var(--ny-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .t { flex: none; font-size: 3.1cqw; font-weight: 700; color: var(--ny-navy); }
+.row:first-child { background: var(--ny-sun-soft); box-shadow: inset 0 0 0 .3cqw rgba(255, 200, 61, .8); }
+.row:first-child .av { background: linear-gradient(150deg, #ffd766, var(--ny-sun-dark)); color: #5a3d00; }
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4cqw; color: var(--ny-muted); font-size: 3.2cqw; }
 .empty .v-icon { font-size: 8cqw !important; color: var(--ny-sky-soft); }
 .row-enter-active { transition: transform .45s ease, opacity .45s ease; }

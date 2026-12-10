@@ -15,7 +15,7 @@
     @update:model-value="pick"
   >
     <template #item="{ props: p, item }">
-      <v-list-item v-bind="p" :subtitle="`${item.raw.empCode} · ${item.raw.department || '-'}`">
+      <v-list-item v-bind="p" :subtitle="codeDept(item.raw.empCode, item.raw.department)">
         <template #append>
           <v-chip v-if="item.raw.checkinAt" size="x-small" color="success">เช็คอินแล้ว</v-chip>
         </template>
@@ -25,6 +25,7 @@
 </template>
 
 <script setup>
+import { codeDept } from '@/utils/format'
 import { ref, watch } from 'vue'
 import { employeeService } from '@/services/api'
 
