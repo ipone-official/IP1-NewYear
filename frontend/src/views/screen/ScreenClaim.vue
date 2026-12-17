@@ -224,7 +224,7 @@ useRealtime(eventId, m => {
 .logo { height: 6cqw; width: auto; }
 .brand-text { flex: 1; min-width: 0; }
 .brand-sm { font-size: 2.3cqw; color: var(--ny-sun); font-weight: 600; letter-spacing: .02em; }
-.brand-ev { font-size: 3.2cqw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-ev { font-size: 3.2cqw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
 .clock { font-family: var(--ny-font-head); font-size: 4.6cqw; font-weight: 700; }
 .title { margin: 2.2cqw 0 0; font-family: var(--ny-font-head); font-size: 8cqw; font-weight: 800; line-height: 1.05; letter-spacing: -.01em; }
 .count { margin-top: 1.6cqw; }
@@ -267,10 +267,10 @@ useRealtime(eventId, m => {
 .av { flex: none; width: 6cqw; height: 6cqw; border-radius: 50%; display: grid; place-items: center;
   background: linear-gradient(150deg, var(--ny-sky), var(--ny-primary)); color: #fff; font-size: 3cqw; font-weight: 800; }
 .who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.who .nm { font-size: 3.3cqw; font-weight: 700; color: var(--ny-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who .nm { font-size: 3.3cqw; font-weight: 700; color: var(--ny-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
 .who .code { font-size: 2.5cqw; color: var(--ny-muted); }
 .prize { flex: none; max-width: 26cqw; padding: .6cqw 2cqw; border-radius: 99px; background: var(--ny-sun-soft); color: #7a5200;
-  font-size: 2.7cqw; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  font-size: 2.7cqw; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
 .row .t { flex: none; font-size: 2.9cqw; font-weight: 700; color: var(--ny-navy); }
 .row:first-child { background: var(--ny-sun-soft); box-shadow: inset 0 0 0 .3cqw rgba(255, 200, 61, .8); }
 .row:first-child .prize { background: #fff; }

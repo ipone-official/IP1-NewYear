@@ -125,7 +125,7 @@ onMounted(load)
 .depts { max-height: 480px; overflow: auto; margin-right: -6px; padding-right: 6px; }
 .dept { padding: 8px 2px; }
 .dept + .dept { border-top: 1px solid #edf2f9; }
-.dept-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.55; }
+.dept-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.55; padding-block: .3em; margin-block: -.3em; }
 .dept-num { font-size: 13px; color: var(--ny-muted); }
 .dept-num b { color: var(--ny-ink); font-size: 14px; }
 .bar { height: 6px; border-radius: 99px; background: #e8f1fc; margin-top: 4px; overflow: hidden; }

@@ -206,7 +206,7 @@ useRealtime(eventId, m => {
 .logo { height: 6cqw; width: auto; }
 .brand-text { flex: 1; min-width: 0; }
 .brand-sm { font-size: 2.3cqw; color: var(--ny-sun); font-weight: 600; letter-spacing: .02em; }
-.brand-ev { font-size: 3.2cqw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-ev { font-size: 3.2cqw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
 .clock { font-family: var(--ny-font-head); font-size: 4.6cqw; font-weight: 700; }
 .title { margin: 2.2cqw 0 0; font-family: var(--ny-font-head); font-size: 8cqw; font-weight: 800; line-height: 1.05; letter-spacing: -.01em; }
 .count { margin-top: 1.6cqw; }
@@ -261,8 +261,8 @@ useRealtime(eventId, m => {
 .av { flex: none; width: 6cqw; height: 6cqw; border-radius: 50%; display: grid; place-items: center;
   background: linear-gradient(150deg, var(--ny-sky), var(--ny-primary)); color: #fff; font-size: 3cqw; font-weight: 800; }
 .who { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 2cqw; line-height: 1.3; }
-.who .nm { flex: 0 1 auto; min-width: 0; font-size: 3.5cqw; font-weight: 700; color: var(--ny-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.who .code { flex: none; font-size: 2.8cqw; color: var(--ny-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who .nm { flex: 0 1 auto; min-width: 0; font-size: 3.5cqw; font-weight: 700; color: var(--ny-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
+.who .code { flex: none; font-size: 2.8cqw; color: var(--ny-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
 .row .t { flex: none; font-size: 3.1cqw; font-weight: 700; color: var(--ny-navy); }
 .row:first-child { background: var(--ny-sun-soft); box-shadow: inset 0 0 0 .3cqw rgba(255, 200, 61, .8); }
 .row:first-child .av { background: linear-gradient(150deg, #ffd766, var(--ny-sun-dark)); color: #5a3d00; }

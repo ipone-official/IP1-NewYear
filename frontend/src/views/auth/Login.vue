@@ -77,7 +77,7 @@ onMounted(async () => {
   try { devLogin.value = (await authService.config()).data.devLogin } catch { /* ignore */ }
 })
 
-const go = () => router.replace(route.query.r || auth.home)
+const go = () => router.replace(route.query.r || auth.home).catch(() => {})
 
 async function submit() {
   loading.value = true

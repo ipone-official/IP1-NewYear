@@ -140,7 +140,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .fail-row:last-child { border-bottom: 0; }
 .fail-row .code { color: var(--ny-muted); flex: none; }
 .fail-row .nm { font-weight: 600; flex: none; }
-.fail-row .err { color: #b91c1c; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fail-row .err { color: #b91c1c; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: .3em; margin-block: -.3em; }
 .mp-enter-active { transition: opacity .3s ease, transform .45s var(--ease-spring); }
 .mp-leave-active { transition: opacity .2s ease; }
 .mp-enter-from { opacity: 0; transform: translateY(-8px); }

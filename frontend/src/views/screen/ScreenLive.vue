@@ -167,7 +167,7 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = ''; clearInter
 .logo { height: 3cqw; width: auto; }
 .brand-text { min-width: 0; }
 .brand-sm { font-size: 1.05cqw; color: var(--ny-sun); font-weight: 600; }
-.brand-ev { font-size: 1.45cqw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-ev { font-size: 1.45cqw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
 
 .tally { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
 .tally-label { font-family: var(--ny-font-head); font-size: 2.4cqw; font-weight: 800; letter-spacing: .01em; }
@@ -188,7 +188,7 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = ''; clearInter
 
 .depts { display: flex; flex-direction: column; gap: .7cqw; margin-top: 1.4cqw; }
 .dept { display: grid; grid-template-columns: 9cqw 1fr 4.6cqw; align-items: center; gap: .8cqw; font-size: 1.05cqw; }
-.dn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, .85); }
+.dn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, .85); padding-block: .3em; margin-block: -.3em; }
 .db { height: .55cqw; border-radius: 99px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .db i { display: block; height: 100%; border-radius: 99px; background: var(--ny-sky); transition: width .8s ease; }
 .dv { text-align: right; color: rgba(255, 255, 255, .85); }
@@ -209,8 +209,8 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = ''; clearInter
   font-family: var(--ny-font-head); font-size: 3.8cqw; font-weight: 800; box-shadow: 0 0 0 .5cqw var(--ny-sun-soft); }
 .spot-who { flex: 1; min-width: 0; }
 .spot-nm { font-family: var(--ny-font-head); font-size: 3.6cqw; font-weight: 800; color: var(--ny-ink); line-height: 1.15;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.spot-code { margin-top: .3cqw; font-size: 1.5cqw; color: var(--ny-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
+.spot-code { margin-top: .3cqw; font-size: 1.5cqw; color: var(--ny-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
 .spot-t { flex: none; text-align: right; }
 .spot-t span { display: block; font-size: 1.05cqw; color: var(--ny-muted); }
 .spot-t b { font-family: var(--ny-font-head); font-size: 2.4cqw; color: var(--ny-navy); }
@@ -230,8 +230,8 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = ''; clearInter
 .av { flex: none; width: 3.3cqw; height: 3.3cqw; border-radius: 50%; display: grid; place-items: center; font-family: var(--ny-font-head);
   font-size: 1.5cqw; font-weight: 800; }
 .who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.nm { font-size: 1.45cqw; font-weight: 700; color: var(--ny-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.code { font-size: 1.05cqw; color: var(--ny-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nm { font-size: 1.45cqw; font-weight: 700; color: var(--ny-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
+.code { font-size: 1.05cqw; color: var(--ny-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; margin-block: -.3em; }
 .tile .t { flex: none; font-size: 1.3cqw; font-weight: 700; color: var(--ny-navy); }
 .tile-move { transition: transform .5s ease; }
 .tile-enter-active { transition: opacity .4s ease .15s; }

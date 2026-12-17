@@ -9,13 +9,15 @@ const US = { Minus: '-_', Equal: '=+', BracketLeft: '[{', BracketRight: ']}', Ba
   Comma: ',<', Period: '.>', Slash: '/?', Backquote: '`~', Space: '  ' }
 const SHIFT_DIGIT = ')!@#$%^&*('
 
+// ใช้ตำแหน่งปุ่ม (e.code) ก่อนเสมอ: แป้นไทยบางปุ่มพิมพ์ออกมาเป็นตัวอังกฤษอื่น (ปุ่ม 2 = "/", ปุ่ม 3 = "-")
+// ถ้าดู e.key จะได้ตัวผิดโดยไม่รู้ตัว ใช้ e.key เฉพาะปุ่มที่ไม่รู้จัก
 export function usKey(e) {
-  if (/^[\x20-\x7e]$/.test(e.key)) return e.key
   const c = e.code || ''
-  if (c.startsWith('Key')) return e.shiftKey ? c.slice(3) : c.slice(3).toLowerCase()
-  if (c.startsWith('Digit')) return e.shiftKey ? SHIFT_DIGIT[+c.slice(5)] : c.slice(5)
-  if (c.startsWith('Numpad') && /\d$/.test(c)) return c.slice(-1)
-  return US[c] ? US[c][e.shiftKey ? 1 : 0] : e.key
+  if (/^Key[A-Z]$/.test(c)) return e.shiftKey ? c.slice(3) : c.slice(3).toLowerCase()
+  if (/^Digit\d$/.test(c)) return e.shiftKey ? SHIFT_DIGIT[+c.slice(5)] : c.slice(5)
+  if (/^Numpad\d$/.test(c)) return c.slice(-1)
+  if (US[c]) return US[c][e.shiftKey ? 1 : 0]
+  return e.key
 }
 
 /**
