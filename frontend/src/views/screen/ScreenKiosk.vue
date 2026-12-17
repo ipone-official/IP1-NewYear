@@ -96,6 +96,7 @@ import { eventService, checkinService } from '@/services/api'
 import { useRealtime } from '@/composables/useRealtime'
 import { fmtNum, fmtTime, codeDept, initial } from '@/utils/format'
 import { beep } from '@/utils/beep'
+import { useScannerInput } from '@/composables/useScannerInput'
 import Sparkles from '@/components/common/Sparkles.vue'
 import logo from '@/assets/logo-ipone-white.png'
 import QrImage from '@/components/common/QrImage.vue'
@@ -140,58 +141,11 @@ function show(r) {
   hide = setTimeout(() => { result.value = null }, r.kind === 'error' ? 5000 : 3500)
 }
 
-// เครื่องสแกนแบบ USB พิมพ์เหมือนคีย์บอร์ดแล้วกด Enter: เก็บตัวอักษรที่มาติดกันเร็ว ๆ
-// ปิดท้ายด้วย Enter หรือ Tab ก็ได้ ถ้าเครื่องไม่ส่งอะไรปิดท้าย จะส่งเองเมื่อหยุดพิมพ์ 0.25 วินาที
-let buf = ''
-let lastKey = 0
-let lastCode = ''
-let lastAt = 0
-let idle = null
-function flush() {
-  clearTimeout(idle)
-  const code = buf.trim()
-  buf = ''
-  if (code.length >= 8) submit(code)
-}
-function onKey(e) {
-  if (e.ctrlKey || e.altKey || e.metaKey) return
-  const now = Date.now()
-  if (now - lastKey > 500) buf = ''
-  lastKey = now
-  if (e.key === 'Enter' || e.key === 'Tab') {
-    e.preventDefault()   // กัน Tab ย้ายโฟกัสออกจากหน้า
-    flush()
-  } else if (e.key.length === 1) {
-    buf += usKey(e)
-    clearTimeout(idle)
-    idle = setTimeout(flush, 250)
-  }
-}
-
-// เครื่องสแกนพิมพ์ใส่หน้าต่างที่โฟกัสอยู่เท่านั้น ถ้าไปแตะแถบที่อยู่ของ browser หรือโปรแกรมอื่น หน้านี้จะไม่ได้รับ
-const focused = ref(true)
-const onFocus = () => { focused.value = true }
-const onBlur = () => { focused.value = false }
-function focusPage() { window.focus(); document.activeElement?.blur?.(); focused.value = document.hasFocus() }
-
-// เครื่องสแกนส่ง "ปุ่ม" ตามแป้นอังกฤษ ถ้าเครื่องตู้ตั้งภาษาไทยไว้ e.key จะกลายเป็นอักษรไทย
-// จึงแปลงจากตำแหน่งปุ่ม (e.code) กลับเป็นตัวอักษรแป้น US
-const US = { Minus: '-_', Equal: '=+', BracketLeft: '[{', BracketRight: ']}', Backslash: '\\|', Semicolon: ';:', Quote: '\'"',
-  Comma: ',<', Period: '.>', Slash: '/?', Backquote: '`~', Space: '  ' }
-const SHIFT_DIGIT = ')!@#$%^&*('
-function usKey(e) {
-  if (/^[\x20-\x7e]$/.test(e.key)) return e.key
-  const c = e.code || ''
-  if (c.startsWith('Key')) return e.shiftKey ? c.slice(3) : c.slice(3).toLowerCase()
-  if (c.startsWith('Digit')) return e.shiftKey ? SHIFT_DIGIT[+c.slice(5)] : c.slice(5)
-  if (c.startsWith('Numpad') && /\d$/.test(c)) return c.slice(-1)
-  return US[c] ? US[c][e.shiftKey ? 1 : 0] : e.key
-}
+// เครื่องสแกนแบบ USB (ดูรายละเอียดใน useScannerInput)
+const { focused, focusPage } = useScannerInput(code => submit(code))
 
 async function submit(code) {
   if (busy.value) return
-  if (code === lastCode && Date.now() - lastAt < 4000) return   // สแกนซ้ำติดกัน
-  lastCode = code; lastAt = Date.now()
   busy.value = true
   try {
     const r = (await checkinService.scan(eventId, code, true)).data
@@ -209,10 +163,6 @@ async function keepAwake() {
 const onVisible = () => { if (document.visibilityState === 'visible') keepAwake() }
 
 onMounted(async () => {
-  window.addEventListener('keydown', onKey, true)
-  window.addEventListener('focus', onFocus)
-  window.addEventListener('blur', onBlur)
-  focused.value = document.hasFocus()
   document.addEventListener('visibilitychange', onVisible)
   keepAwake()
   document.documentElement.style.overflow = 'hidden'   // ซ่อนแถบเลื่อนของหน้า
@@ -222,10 +172,6 @@ onMounted(async () => {
   tick = setInterval(() => { if (--left.value <= 0) refreshQr() }, 1000)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey, true)
-  window.removeEventListener('focus', onFocus)
-  window.removeEventListener('blur', onBlur)
-  clearTimeout(idle)
   document.removeEventListener('visibilitychange', onVisible)
   document.documentElement.style.overflow = ''
   clearInterval(tick); clearInterval(clockTimer); clearTimeout(hide)

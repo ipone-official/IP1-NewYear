@@ -13,6 +13,7 @@
           <v-btn variant="flat" color="primary" prepend-icon="mdi-monitor" :href="`${base}screen/${id}/live`" target="_blank">จอยอดคนเข้างาน</v-btn>
           <v-btn variant="tonal" color="primary" prepend-icon="mdi-qrcode" :href="`${base}screen/${id}/qr`" target="_blank">จอ QR เช็คอิน</v-btn>
           <v-btn variant="tonal" color="primary" prepend-icon="mdi-cellphone-nfc" :href="`${base}screen/${id}/kiosk`" target="_blank">ตู้เช็คอิน (ต่อเครื่องสแกน)</v-btn>
+          <v-btn variant="tonal" color="primary" prepend-icon="mdi-gift-open-outline" :href="`${base}screen/${id}/claim`" target="_blank">ตู้รับของขวัญ (ต่อเครื่องสแกน)</v-btn>
           <v-btn variant="flat" color="sun" prepend-icon="mdi-dice-multiple" :href="`${base}screen/${id}/draw`" target="_blank">จอสุ่มรางวัล</v-btn>
         </div>
       </div>

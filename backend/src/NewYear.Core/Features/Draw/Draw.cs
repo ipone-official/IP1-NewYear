@@ -117,7 +117,11 @@ public sealed record GiftSpinRequest(int EventId);
 public sealed record GiftSpinResult(string GiftName, int DrawId, bool AlreadySpun);
 
 /// <summary>ผลการสแกนที่จุดแจกของ: สแกน QR รับรางวัล = รับเลย, สแกน QR ประจำตัว = แสดงรายการให้กดรับ</summary>
-public sealed record ClaimScanResult(DrawDto? Claimed, IReadOnlyList<DrawDto> Pending, string? EmpCode);
+/// <summary>
+/// ผลสแกนที่จุดแจกของ: Received = ที่รับไปแล้วในงานนี้, Note = เหตุที่ไม่มีของขวัญ (NOT_IN ยังไม่เช็คอิน / EMPTY ของขวัญหมด)
+/// </summary>
+public sealed record ClaimScanResult(DrawDto? Claimed, IReadOnlyList<DrawDto> Pending, string? EmpCode,
+    string? FullName = null, IReadOnlyList<DrawDto>? Received = null, string? Note = null);
 
 public interface IDrawRepository
 {
@@ -235,19 +239,22 @@ public sealed class DrawService(IDrawRepository repo, IQrTokenService qr, IRealt
                         ?? throw new AppException("ไม่พบรางวัลนี้", 404);
             if (found.EventId != eventId) throw new AppException($"รางวัลนี้เป็นของ{found.EventName} ไม่ใช่งานนี้");
             var d = await ClaimAsync(found.DrawId, user, ct);
-            return new ClaimScanResult(d, [], d.EmpCode);
+            return new ClaimScanResult(d, [], d.EmpCode, d.FullName);
         }
 
         string? empCode = t?.Kind == 'P' ? t.Value : null;
         if (empCode is null && code.Trim().Length == 6 && code.Trim().All(char.IsDigit)) empCode = code.Trim();
-        if (empCode is null) throw new AppException("QR นี้ไม่ใช่ของระบบงานปีใหม่");
+        if (empCode is null) throw new AppException("QR หรือบาร์โค้ดนี้ไม่ใช่ของระบบงานปีใหม่");
 
         // ยังไม่ได้กดสุ่มของขวัญในมือถือ: สุ่มให้ตอนนี้เลย (ไม่ต้องให้พนักงานกลับไปกดก่อน)
         var spin = await repo.GiftSpinAsync(eventId, empCode, user, ct);
         if (spin.Result == "OK") await SpinNotifyAsync(eventId, spin);
 
         var list = await repo.ListAsync(new DrawQuery(eventId, null, null, "WON", empCode, PageSize: 100), ct);
-        return new ClaimScanResult(null, list.Where(x => x.EmpCode == empCode).ToList(), empCode);
+        var got = await repo.ListAsync(new DrawQuery(eventId, null, null, "CLAIMED", empCode, PageSize: 100), ct);
+        var note = spin.Result is "NOT_IN" or "EMPTY" ? spin.Result : null;
+        return new ClaimScanResult(null, list.Where(x => x.EmpCode == empCode).ToList(), empCode, spin.FullName,
+            got.Where(x => x.EmpCode == empCode).OrderByDescending(x => x.ClaimedAt).ToList(), note);
     }
 
     public Task<IReadOnlyList<PoolName>> PoolAsync(int eventId, CancellationToken ct) => repo.PoolAsync(eventId, ct);
