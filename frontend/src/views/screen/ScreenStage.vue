@@ -1,6 +1,6 @@
 <template>
   <ScreenFrame :title="event?.eventName || ''">
-    <div class="stage" @mousemove="wake">
+    <div class="stage" :class="{ lift: awake && phase === 'ready' }" @mousemove="wake">
       <div v-if="practice" class="practice"><v-icon size="20">mdi-school-outline</v-icon>โหมดซ้อม ไม่บันทึกผล</div>
 
       <!-- พร้อมสุ่ม -->
@@ -23,7 +23,7 @@
           <div v-fit class="spin-name">{{ spinName.fullName }}</div>
           <div class="spin-dept">{{ codeDept(spinName.empCode, spinName.department) }}</div>
         </div>
-        <div class="cta" :class="{ hide: phase === 'stopping' }"><span class="btn3d red" />กดปุ่มเพื่อหยุด</div>
+        <div class="cta" :class="{ hide: phase === 'stopping' }"><span class="btn3d" />กดอีกครั้งเพื่อหยุด</div>
       </template>
 
       <!-- ผล -->
@@ -41,19 +41,25 @@
         <div class="next">{{ voided.size ? `กดปุ่มเพื่อสุ่มแทน ${voided.size} คน` : 'กดปุ่มเพื่อไปต่อ' }}</div>
       </template>
 
-      <button v-if="!focused" type="button" tabindex="-1" class="unfocused"><v-icon size="22">mdi-gesture-tap</v-icon>แตะหน้าจอ 1 ครั้ง ปุ่มถึงจะทำงาน</button>
+      <button v-if="!focused && !(awake && phase === 'ready')" type="button" tabindex="-1" class="unfocused"><v-icon size="22">mdi-gesture-tap</v-icon>แตะหน้าจอ 1 ครั้ง ปุ่มถึงจะทำงาน</button>
 
-      <!-- แถบคนคุมจอ: ขึ้นเมื่อขยับเมาส์ -->
-      <div class="bar" :class="{ show: awake && phase === 'ready' }">
-        <button type="button" tabindex="-1" aria-label="รางวัลก่อนหน้า" @click="movePrize(-1)"><v-icon>mdi-chevron-left</v-icon></button>
-        <span class="bar-prize">{{ prize?.prizeName || '-' }}</span>
-        <button type="button" tabindex="-1" aria-label="รางวัลถัดไป" @click="movePrize(1)"><v-icon>mdi-chevron-right</v-icon></button>
-        <i />
-        <button type="button" tabindex="-1" aria-label="ลดจำนวนคน" @click="addCount(-1)"><v-icon>mdi-minus</v-icon></button>
-        <span class="tabular">ครั้งละ {{ count }} คน</span>
-        <button type="button" tabindex="-1" aria-label="เพิ่มจำนวนคน" @click="addCount(1)"><v-icon>mdi-plus</v-icon></button>
-        <i />
-        <button type="button" tabindex="-1" class="wide" @click="togglePractice">{{ practice ? 'ออกจากโหมดซ้อม' : 'โหมดซ้อม' }}</button>
+      <!-- แผงคนคุมจอ: ขึ้นเมื่อขยับเมาส์ คลิกเดียวเลือกได้เลย -->
+      <div v-if="phase === 'ready'" class="panel" :class="{ show: awake }">
+        <div class="row">
+          <span class="row-label">รางวัล</span>
+          <div class="opts">
+            <button v-for="p in available" :key="p.prizeId" type="button" tabindex="-1" class="opt" :class="{ on: p.prizeId === prizeId }" :aria-pressed="p.prizeId === prizeId" @click="pickPrize(p.prizeId)">
+              {{ p.prizeName }}<small>เหลือ {{ fmtNum(p.remaining) }}</small>
+            </button>
+          </div>
+        </div>
+        <div v-if="maxCount > 1" class="row">
+          <span class="row-label">สุ่มครั้งละ</span>
+          <div class="opts">
+            <button v-for="n in countOptions" :key="n" type="button" tabindex="-1" class="opt num" :class="{ on: n === count }" :aria-pressed="n === count" @click="setCount(n)">{{ n === maxCount ? `ทั้งหมด (${n})` : `${n} คน` }}</button>
+          </div>
+        </div>
+        <button type="button" tabindex="-1" class="practice-link" @click="togglePractice">{{ practice ? 'ออกจากโหมดซ้อม' : 'ลองซ้อมก่อน (ไม่บันทึกผล)' }}</button>
       </div>
     </div>
   </ScreenFrame>
@@ -61,7 +67,7 @@
 
 <script setup>
 // เวทีจับรางวัล: คุมด้วยปุ่ม Enter ปุ่มเดียว  กด = เริ่มหมุน, กด = หยุดและเปิดผล, กด = ไปรางวัลต่อไป
-// คนคุมจอใช้ลูกศรซ้าย/ขวาเลือกรางวัล ขึ้น/ลงปรับจำนวนคน หรือขยับเมาส์เพื่อเปิดแถบด้านล่าง
+// คนคุมจอใช้ลูกศรซ้าย/ขวาเลือกรางวัล ขึ้น/ลงปรับจำนวนคน หรือขยับเมาส์แล้วคลิกเลือกในแผงด้านล่าง
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { eventService, prizeService, drawService } from '@/services/api'
@@ -106,6 +112,10 @@ let confirmTimer = null
 useWakeLock(ref(true))
 
 const prize = computed(() => prizes.value.find(p => p.prizeId === prizeId.value))
+const available = computed(() => prizes.value.filter(p => p.remaining > 0))
+const maxCount = computed(() => Math.max(1, Math.min(500, prize.value?.remaining || 1)))
+// จำนวนที่ใช้บ่อย + ทั้งหมดที่เหลือ + ค่าที่ปรับเองด้วยลูกศร
+const countOptions = computed(() => [...new Set([1, 2, 3, 5, 10, count.value, maxCount.value])].filter(n => n <= maxCount.value).sort((a, b) => a - b))
 const blocked = computed(() => {
   if (practice.value || !event.value) return ''
   if (event.value.status !== 'OPEN') return 'งานนี้ยังไม่เปิด จึงยังสุ่มไม่ได้'
@@ -120,23 +130,27 @@ async function loadMeta() {
   pool.value = n.data
   // รางวัลที่เลือกอยู่หมดแล้ว: เลื่อนไปรางวัลถัดไปที่ยังเหลือ (ระหว่างหมุน/โชว์ผลยังไม่เปลี่ยน)
   if (phase.value === 'ready' && !(prize.value?.remaining > 0)) prizeId.value = prizes.value.find(x => x.remaining > 0)?.prizeId ?? null
-  if (phase.value === 'ready') addCount(0)
+  count.value = phase.value === 'ready' ? Math.min(count.value, maxCount.value) : count.value
   loaded.value = true
 }
 const refresh = () => loadMeta().catch(e => { notice.value = e.message })
 
-function movePrize(d) {
+function pickPrize(id) {
   if (phase.value !== 'ready') return
-  const list = prizes.value.filter(p => p.remaining > 0)
+  prizeId.value = id
+  notice.value = ''
+  setCount(normalCount ?? count.value)
+}
+function movePrize(d) {
+  const list = available.value
   if (!list.length) return
   const i = list.findIndex(p => p.prizeId === prizeId.value)
-  prizeId.value = list[(i + d + list.length) % list.length].prizeId
-  normalCount = null
-  notice.value = ''
-  addCount(0)
+  pickPrize(list[(i + d + list.length) % list.length].prizeId)
 }
-function addCount(d) {
-  if (phase.value === 'ready') count.value = Math.min(Math.max(1, count.value + d), Math.max(1, Math.min(500, prize.value?.remaining || 1)))
+function setCount(n) {
+  if (phase.value !== 'ready') return
+  normalCount = null
+  count.value = Math.min(Math.max(1, n), maxCount.value)
 }
 function togglePractice() { notice.value = ''; router.replace({ query: practice.value ? {} : { practice: '1' } }) }
 
@@ -233,7 +247,7 @@ function wake() {
 }
 
 const { focused } = useEnterButton(press, {
-  ArrowLeft: () => movePrize(-1), ArrowRight: () => movePrize(1), ArrowUp: () => addCount(1), ArrowDown: () => addCount(-1)
+  ArrowLeft: () => movePrize(-1), ArrowRight: () => movePrize(1), ArrowUp: () => setCount(count.value + 1), ArrowDown: () => setCount(count.value - 1)
 })
 
 useRealtime(eventId, m => {
@@ -249,7 +263,10 @@ onBeforeUnmount(() => { clearInterval(spinTimer); clearTimeout(awakeTimer); clea
 </script>
 
 <style scoped>
-.stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 40px 72px; text-align: center; }
+.stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 40px 72px; text-align: center; transition: padding .25s ease; }
+/* แผงคนคุมจอเปิดอยู่: ยกข้อความขึ้นไม่ให้โดนบัง */
+.stage.lift { padding-bottom: 230px; }
+.stage.lift .cta { margin-top: 2vh; }
 .lead { font-size: clamp(20px, 2vw, 34px); font-weight: 700; color: var(--ny-primary); margin-bottom: 8px; }
 .lead.ny-prize { color: var(--ny-sun-dark); margin-bottom: 24px; }
 .prize-title { font-family: var(--ny-font-head); font-size: clamp(48px, 7vw, 120px); font-weight: 700; line-height: 1.3; color: var(--ny-navy); }
@@ -263,10 +280,7 @@ onBeforeUnmount(() => { clearInterval(spinTimer); clearTimeout(awakeTimer); clea
 .cta { display: flex; align-items: center; gap: 22px; margin-top: 6vh; font-size: clamp(24px, 2.6vw, 44px); font-weight: 700; color: var(--ny-navy); }
 .cta.hide { visibility: hidden; }
 .btn3d { width: 1.9em; height: 1.35em; border-radius: 50%; background: var(--ny-sun); box-shadow: 0 .32em 0 var(--ny-sun-dark); animation: push 1.6s ease-in-out infinite; }
-.btn3d.red { background: #f05252; box-shadow: 0 .32em 0 #b42318; }
 @keyframes push { 0%, 55%, 100% { transform: none; } 70% { transform: translateY(.22em); box-shadow: 0 .1em 0 var(--ny-sun-dark); } }
-.btn3d.red { animation-name: push-red; }
-@keyframes push-red { 0%, 55%, 100% { transform: none; } 70% { transform: translateY(.22em); box-shadow: 0 .1em 0 #b42318; } }
 .next { margin-top: 32px; font-size: 20px; color: var(--ny-muted); }
 .notice { margin-top: 28px; padding: 12px 24px; border-radius: 14px; background: #fff4e5; color: #92400e; font-size: 22px; font-weight: 600; }
 
@@ -275,12 +289,17 @@ onBeforeUnmount(() => { clearInterval(spinTimer); clearTimeout(awakeTimer); clea
 .absent { margin-top: 10px; padding: 6px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; color: #b42318; background: #fef0ee; opacity: 0; transition: opacity .2s; }
 .absent.show { opacity: 1; }
 .absent.sure { background: #b42318; color: #fff; }
-.bar { position: absolute; bottom: 20px; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 16px; background: #fff; border: 1px solid var(--ny-line); box-shadow: var(--ny-shadow); font-size: 16px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; }
-.bar.show { opacity: 1; pointer-events: auto; }
-.bar button { min-width: 40px; height: 40px; border-radius: 10px; color: var(--ny-primary); }
-.bar button:hover { background: var(--ny-ice); }
-.bar .wide { padding: 0 14px; }
-.bar i { width: 1px; height: 24px; background: var(--ny-line); margin: 0 6px; }
-.bar-prize { max-width: 30vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-block: .3em; }
+.panel { position: absolute; bottom: 20px; z-index: 4; max-width: min(1100px, 94%); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px 26px 12px; border-radius: 24px; background: #fff; border: 1px solid var(--ny-line); box-shadow: 0 24px 60px -28px rgba(30, 90, 170, .5); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.panel.show, .panel:hover { opacity: 1; pointer-events: auto; }
+.row { width: 100%; display: flex; align-items: center; gap: 18px; }
+.row-label { flex: none; width: 92px; text-align: left; font-size: 17px; font-weight: 600; color: var(--ny-muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; max-height: 172px; overflow-y: auto; }
+.opt { min-height: 52px; padding: 6px 20px; border-radius: 14px; border: 2px solid #dbe7f6; background: #fff; color: var(--ny-ink); font-size: 18px; font-weight: 700; line-height: 1.5; }
+.opt small { margin-left: 10px; font-size: 14px; font-weight: 500; color: var(--ny-muted); }
+.opt:hover { border-color: var(--ny-primary); }
+.opt.on { background: var(--ny-primary); border-color: var(--ny-primary); color: #fff; }
+.opt.on small { color: #fff; }
+.practice-link { min-height: 36px; padding: 0 14px; background: none; border: 0; font-size: 15px; font-weight: 600; color: #6d28d9; }
+.practice-link:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .btn3d { animation: none; } }
 </style>

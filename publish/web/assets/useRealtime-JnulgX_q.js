@@ -1,1 +1,0 @@
-import{cj as f,ck as c,x as l,h as u,v as r,cl as m,cm as t}from"./index-Cbsd8aWE.js";function p(e,n){let a=null;const i=f(n),s=async o=>{a&&await t(a),a=o||null,a&&await m(a)};c(e)?l(e,s,{immediate:!0}):s(u(e)),r(()=>{i(),a&&t(a)})}export{p as u};
