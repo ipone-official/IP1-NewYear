@@ -15,6 +15,7 @@
           <v-btn variant="tonal" color="primary" prepend-icon="mdi-cellphone-nfc" :href="`${base}screen/${id}/kiosk`" target="_blank">ตู้เช็คอิน (ต่อเครื่องสแกน)</v-btn>
           <v-btn variant="tonal" color="primary" prepend-icon="mdi-gift-open-outline" :href="`${base}screen/${id}/claim`" target="_blank">ตู้รับของขวัญ (ต่อเครื่องสแกน)</v-btn>
           <v-btn variant="flat" color="sun" prepend-icon="mdi-dice-multiple" :href="`${base}screen/${id}/draw`" target="_blank">จอสุ่มรางวัล</v-btn>
+          <v-btn v-if="auth.isAdmin" variant="flat" color="sun" prepend-icon="mdi-gesture-tap-button" :href="`${base}screen/${id}/stage`" target="_blank">เวทีจับรางวัล (ปุ่ม Enter)</v-btn>
         </div>
       </div>
       <div class="pass-stub">
@@ -88,6 +89,7 @@
 const base = import.meta.env.BASE_URL
 import { ref, computed, onMounted } from 'vue'
 import { useEventStore } from '@/stores/event'
+import { useAuthStore } from '@/stores/auth'
 import { eventService } from '@/services/api'
 import { useRealtime } from '@/composables/useRealtime'
 import { fmtTime, fmtNum, pct, dateParts, codeDept } from '@/utils/format'
@@ -96,6 +98,7 @@ import StatCard from '@/components/common/StatCard.vue'
 import AppLoader from '@/components/common/AppLoader.vue'
 
 const ev = useEventStore()
+const auth = useAuthStore()
 const id = ev.eventId
 const data = ref(null)
 const live = ref(false)

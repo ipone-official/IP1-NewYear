@@ -6,6 +6,7 @@
         <div class="text-body-2 text-medium-emphasis">สุ่มจากคนที่เช็คอินแล้ว จับฉลากได้คนละครั้ง ส่วนรางวัลใหญ่ได้แม้เคยถูกจับฉลาก</div>
       </div>
       <v-spacer />
+      <v-btn color="primary" size="small" prepend-icon="mdi-gesture-tap-button" :href="`${base}screen/${ev.eventId}/stage`" target="_blank">เวทีจับรางวัล (ปุ่ม Enter)</v-btn>
       <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-monitor-share" :href="`${base}screen/${ev.eventId}/draw`" target="_blank">เปิดจอสุ่มรางวัล</v-btn>
     </div>
     <v-alert v-if="ev.current?.status !== 'OPEN'" type="warning" variant="tonal" density="compact" class="mb-4">งานนี้ยังไม่เปิด จึงยังสุ่มไม่ได้</v-alert>

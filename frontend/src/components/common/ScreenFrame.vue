@@ -25,8 +25,9 @@ defineProps({ title: String })
 const clock = ref('')
 let t = null
 const tick = () => { clock.value = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) }
-onMounted(() => { tick(); t = setInterval(tick, 10000) })
-onBeforeUnmount(() => clearInterval(t))
+// จอใหญ่ไม่ต้องมีแถบเลื่อนของหน้าเว็บ
+onMounted(() => { tick(); t = setInterval(tick, 10000); document.documentElement.style.overflow = 'hidden' })
+onBeforeUnmount(() => { clearInterval(t); document.documentElement.style.overflow = '' })
 const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
 </script>
 
