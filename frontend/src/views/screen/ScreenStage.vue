@@ -23,7 +23,7 @@
           <div v-fit class="spin-name">{{ spinName.fullName }}</div>
           <div class="spin-dept">{{ codeDept(spinName.empCode, spinName.department) }}</div>
         </div>
-        <div class="cta" :class="{ hide: phase === 'stopping' }"><span class="btn3d" />กดอีกครั้งเพื่อหยุด</div>
+        <div class="cta" :class="{ hide: phase === 'stopping' }"><span class="btn3d red" />กดอีกครั้งเพื่อหยุด</div>
       </template>
 
       <!-- ผล -->
@@ -280,6 +280,8 @@ onBeforeUnmount(() => { clearInterval(spinTimer); clearTimeout(awakeTimer); clea
 .cta { display: flex; align-items: center; gap: 22px; margin-top: 6vh; font-size: clamp(24px, 2.6vw, 44px); font-weight: 700; color: var(--ny-navy); }
 .cta.hide { visibility: hidden; }
 .btn3d { width: 1.9em; height: 1.35em; border-radius: 50%; background: var(--ny-sun); box-shadow: 0 .32em 0 var(--ny-sun-dark); animation: push 1.6s ease-in-out infinite; }
+.btn3d.red { background: #f05252; box-shadow: 0 .32em 0 #b42318; animation-name: push-red; }
+@keyframes push-red { 0%, 55%, 100% { transform: none; } 70% { transform: translateY(.22em); box-shadow: 0 .1em 0 #b42318; } }
 @keyframes push { 0%, 55%, 100% { transform: none; } 70% { transform: translateY(.22em); box-shadow: 0 .1em 0 var(--ny-sun-dark); } }
 .next { margin-top: 32px; font-size: 20px; color: var(--ny-muted); }
 .notice { margin-top: 28px; padding: 12px 24px; border-radius: 14px; background: #fff4e5; color: #92400e; font-size: 22px; font-weight: 600; }

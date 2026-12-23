@@ -21,4 +21,19 @@ const isChunkError = e => /dynamically imported module|Importing a module script
 window.addEventListener('vite:preloadError', e => { if (reloadTo()) e.preventDefault() })
 router.onError((e, to) => { if (isChunkError(e)) reloadTo(to?.fullPath) })
 
+// มีเวอร์ชันใหม่: service worker โหลดไฟล์ใหม่เสร็จแล้วเข้ามาแทนตัวเก่า แต่หน้าที่เปิดอยู่ยังเป็นของเก่า
+// - เพิ่งเปิดหน้า ยังไม่มีใครแตะ/พิมพ์/สแกน: โหลดใหม่ทันที
+// - ใช้งานอยู่ (กำลังกรอก กำลังจับรางวัล): ไม่ขัดจังหวะ รอไปโหลดใหม่ตอนเปลี่ยนหน้า
+if (navigator.serviceWorker?.controller) {
+  let touched = false
+  let updated = false
+  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { touched = true }, { once: true, capture: true })
+  navigator.serviceWorker.addEventListener('controllerchange', () => { updated = true; if (!touched) reloadTo() })
+  router.beforeEach((to, from) => {
+    if (!updated || to.path === from.path) return true
+    location.replace(router.resolve(to.fullPath).href)
+    return false
+  })
+}
+
 createApp(App).use(createPinia()).use(router).use(vuetify).mount('#app')
